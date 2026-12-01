@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-01 12:07</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-01 12:09</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-01 12:07</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-01 12:09</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1693,7 +1693,8 @@ async function run(){
     const __autoAuction=auctionPicks.map(s=>snapRecord(s,klines[s.code]));
     const __autoTrend=trendPicks.map(s=>snapRecord(s,klines[s.code]));
     const __autoIntra=intraPicks.map(s=>snapRecord(s,klines[s.code]));
-    __LASTPICK={auction:__autoAuction, trend:__autoTrend, intra:__autoIntra};
+    const __autoG5=g5Picks.map(s=>snapRecord(s,klines[s.code]));
+    __LASTPICK={auction:__autoAuction, trend:__autoTrend, intra:__autoIntra, g5:__autoG5};
     maybeSaveSnap({auction:__autoAuction, trend:__autoTrend, intra:__autoIntra});
 
     setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b> + 竞价强势<b>${auctionPicks.length}</b> + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`,'ok');
@@ -1788,10 +1789,10 @@ function maybeSaveSnap(s){
 const PLOGKEY='ashare_picklog';
 function loadPickLog(){try{return JSON.parse(localStorage.getItem(PLOGKEY)||'[]')||[]}catch(e){return[]}}
 function savePickLog(a){try{localStorage.setItem(PLOGKEY,JSON.stringify(a))}catch(e){}}
-function addPickLog(auction,trend,intra,src){
+function addPickLog(auction,trend,intra,src,g5){
   const d=new Date();
   const rec={ts:d.getTime(),date:todayKey(),t:pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()),
-    src:src||'手动执行',auction:auction||[],trend:trend||[],intra:intra||[]};
+    src:src||'手动执行',auction:auction||[],trend:trend||[],intra:intra||[],g5:g5||[]};
   const arr=loadPickLog(); arr.unshift(rec); if(arr.length>60)arr.length=60; savePickLog(arr);
   renderPickLog();
   if(snapView)renderSnaps();
@@ -1814,15 +1815,16 @@ function manualSnap(){
     setStatus('距上次记录不足 5 分钟，请再等 '+(mm?mm+' 分 ':'')+ss+' 秒','bad');
     return;
   }
-  let auction=getGroupPicks('#pAuction'), trend=getGroupPicks('#pTrend'), intra=getGroupPicks('#pIntra');
+  let auction=getGroupPicks('#pAuction'), trend=getGroupPicks('#pTrend'), intra=getGroupPicks('#pIntra'), g5=getGroupPicks('#pG5');
   const lp=__LASTPICK||{};
   if(lp.auction&&lp.auction.length)auction=lp.auction.map(x=>({c:x.c,n:x.n,p:x.p,g:x.g,f:x.f}));
   if(lp.trend&&lp.trend.length)trend=lp.trend.map(x=>({c:x.c,n:x.n,p:x.p,g:x.g,f:x.f}));
   if(lp.intra&&lp.intra.length)intra=lp.intra.map(x=>({c:x.c,n:x.n,p:x.p,g:x.g,f:x.f}));
+  if(lp.g5&&lp.g5.length)g5=lp.g5.map(x=>({c:x.c,n:x.n,p:x.p,g:x.g,f:x.f}));
   const snap={date:key,t:pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()),auction,trend,intra};
   const arr=loadSnaps().filter(x=>x.date!==key); arr.unshift(snap); if(arr.length>30)arr.length=30;
   saveSnaps(arr); snapToday=key;
-  addPickLog(auction,trend,intra,'手动执行');
+  addPickLog(auction,trend,intra,'手动执行',g5);
   setStatus('已记录 '+snap.t+'（5 分钟内不重复记录）','ok');
   renderSnaps();
 }
@@ -1980,7 +1982,7 @@ function renderPickLog(){
   el.innerHTML=logs.slice(0,20).map(rec=>{const ds=String(rec.date).replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3');return '<div style="border-top:1px solid #f0f1f4;padding:7px 0">'
       +'<div style="display:flex;justify-content:space-between;font-size:11.5px"><b>'+ds+' '+rec.t+'</b>'
       +'<span style="color:var(--muted)">'+rec.src+'</span></div>'
-      +grp('竞价强势',rec.auction)+grp('当日大涨',rec.trend)+grp('T+1选股',rec.intra)+'</div>';}).join('');
+      +grp('竞价强势',rec.auction)+grp('当日大涨',rec.trend)+grp('黄金5分钟',rec.g5)+grp('T+1选股',rec.intra)+'</div>';}).join('');
 }
 
 function renderSnaps(){
