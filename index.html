@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-01 12:09</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:16</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-01 12:09</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:16</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -333,7 +333,7 @@ async function fetchAuctionDrop(codes){
     for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('adrop|')===0&&k!==KEY)localStorage.removeItem(k);}
   }catch(e){cache={};}
   const todo=[];
-  codes.forEach(c=>{ if(cache[c]){ out[c]=cache[c]; _ok++; _hit++; } else todo.push(c); });
+  codes.forEach(c=>{ if(cache[c]&&cache[c].fz){ out[c]=cache[c]; _ok++; _hit++; } else todo.push(c); });
   if(!todo.length){ _dropsStat={req:0,ok:_ok,hit:_hit}; return out; }   // 全部命中缓存 → 零回源
   // ★加固：超时 12s、双域名失败自动切换（push2 → push2delay）。
   const HOSTS=['https://push2.eastmoney.com','https://push2delay.eastmoney.com'];
@@ -383,7 +383,11 @@ async function fetchAuctionDrop(codes){
       [900,1080,1200,1320,1440].forEach(sec=>{const x=near(sec); if(x&&(x.p/dd.prePrice-1)*100>=9.5)hold++;});
       o.hold=hold;
       if(o.dd!=null||o.wdd!=null||o.rAll!=null||o.r20!=null||o.vAll!=null||o.g20!=null){out[c]=o;_ok++;}
-      if(o.p925>0){cache[c]=o;_fresh=true;}   // 仅在 9:25 已成交后写缓存，避免 9:25 前的半成品被固化
+      if(o.p925>0){
+        // ★仅在 9:25 真的成交后写缓存（末条时间≥09:25:00），避免 9:20~9:24 的半成品被固化后反复复用
+        const lastT=rows[rows.length-1][0];
+        if(lastT>='09:25:00'){ o.fz=1; cache[c]=o; _fresh=true; }
+      }
     }catch(e){}
   });
   if(_fresh){try{localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}}
