@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:16</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:24</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:16</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:24</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -324,7 +324,7 @@ let _dropsStat=null;   // 逐笔取数统计（成功/请求/缓存命中），�
 //   请求改为串行、每条间隔 150~300ms，模拟人类节奏，比并发 3 路更容易通过东财的速率限制。
 const _slp=ms=>new Promise(r=>setTimeout(r,ms));
 function _todayKey(){const d=new Date();return ''+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);}
-async function fetchAuctionDrop(codes){
+async function fetchAuctionDrop(codes, force){
   const out={}; let _req=0,_ok=0,_hit=0,_fresh=false;
   const KEY='adrop|'+_todayKey();
   let cache={};
@@ -333,7 +333,7 @@ async function fetchAuctionDrop(codes){
     for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('adrop|')===0&&k!==KEY)localStorage.removeItem(k);}
   }catch(e){cache={};}
   const todo=[];
-  codes.forEach(c=>{ if(cache[c]&&cache[c].fz){ out[c]=cache[c]; _ok++; _hit++; } else todo.push(c); });
+  codes.forEach(c=>{ if(!force&&cache[c]&&cache[c].fz){ out[c]=cache[c]; _ok++; _hit++; } else todo.push(c); });
   if(!todo.length){ _dropsStat={req:0,ok:_ok,hit:_hit}; return out; }   // 全部命中缓存 → 零回源
   // ★加固：超时 12s、双域名失败自动切换（push2 → push2delay）。
   const HOSTS=['https://push2.eastmoney.com','https://push2delay.eastmoney.com'];
@@ -393,6 +393,20 @@ async function fetchAuctionDrop(codes){
   if(_fresh){try{localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){}}
   _dropsStat={req:_req,ok:_ok,hit:_hit};
   return out;
+}
+// ★2026-12-02 黄金5分钟量能补抓：9:26 运行时对缺 vAll 的候选强制回源重试，最多 3 轮；
+//   3 轮仍取不到的交给排序「降级排最后」（buildGolden5 内 deg 优先键），避免缺数据的票占用前排名额。
+async function refillAucVAll(codes, out){
+  const miss=()=>(codes||[]).filter(c=>!out[c]||out[c].vAll==null);
+  if(!miss().length)return 0;
+  let got=0;
+  for(let t=0;t<3;t++){
+    const need=miss(); if(!need.length)break;
+    const r=await fetchAuctionDrop(need,true);       // force=1：绕过当日缓存，强制回源
+    Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null){ out[k]=r[k]; got++; } });
+    if(t<2) await _slp(700+t*500);
+  }
+  return got;
 }
 async function fetchKlines(codes, n=12){ // 日K：{d,o,c,h,l,v}，升序(旧→新)。有网关走新浪JSON接口，否则走JSONP（窄带兜底，量单位=股，量比不受影响）
   const out={};
@@ -1130,7 +1144,7 @@ function buildGolden5(cands, klines, drops, n){
     if(hasAu&&au.dd!=null&&au.dd>=4)return;                        // 增强②：尾盘跳水≥4pp 剔除
     out.push({s,og,aucAmt,amtR,au,deg:!hasAu});
   });
-  out.sort((a,b)=>(a.og-b.og)||(b.aucAmt-a.aucAmt));               // 竞价涨幅升序（越低开越优先）
+  out.sort((a,b)=>((a.deg?1:0)-(b.deg?1:0))||(a.og-b.og)||(b.aucAmt-a.aucAmt)); // 量能取不到的排最后；其余按竞价涨幅升序（越低开越优先）
   return out.slice(0,n||3).map(x=>{
     x.s._g5={og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,path:x.au,deg:x.deg};
     return x.s;
@@ -1579,11 +1593,16 @@ async function run(){
     //   降低竞价时段整批超时的概率。
     const _aucTop30=auctionCands.slice().sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,30).map(s=>s.code);
     const _drops=await fetchAuctionDrop(Array.from(new Set([..._aucTop30,..._g5Need,..._lb2Codes])));
+    // ★黄金5分钟量能补抓：缺 vAll 的候选强制重试 3 轮，仍缺则在排序里排到最后
+    const _g5Refill=await refillAucVAll(_g5Need, _drops);
     const _pathN=Object.keys(_drops).length, _reqN=(_dropsStat&&_dropsStat.req)||_pathN, _hitN=(_dropsStat&&_dropsStat.hit)||0, _pathOk=_reqN===0?true:(_pathN>=_reqN*0.6);
     src.push('<li><span class="'+(_pathOk?'ok':'bad')+'">'+(_pathOk?'✓':'⚠')+'</span> 竞价路径 <b>'+_pathN+'/'+(_reqN+_hitN)+'</b>（成功/请求'+( _hitN?'，其中缓存 '+_hitN:'')+'；9:15→9:25 价格/量能曲线，盈利版块硬依赖）</li>');
     // ★2026-11-25：单独统计「黄金5分钟」的 vAll 覆盖。vAll 是唯一的硬依赖，覆盖不足时本档必空仓，
     //   因此把覆盖数直接挂在板块标题后面（9:25~9:29 的自动补跑据此判断是否继续重试）。
     const _g5covN=_g5Need.filter(c=>{const o=_drops[c]; return !!(o&&o.vAll!=null);}).length;
+    if(_g5Refill)src.push('<li><span class="ok">✓</span> 9:15→9:25 量能补抓成功 <b>'+_g5Refill+'</b> 只（强制回源，最多 3 轮）</li>');
+    const _g5missFinal=_g5Need.length-_g5covN;
+    if(_g5missFinal>0)src.push('<li><span class="bad">✗</span> 量能 3 轮仍取不到 <b>'+_g5missFinal+'</b> 只，已按「降级」排到最后</li>');
     const _g5covOk=_g5Need.length===0||_g5covN>=Math.ceil(_g5Need.length*0.6);
     window.__g5cov={need:_g5Need.length,ok:_g5covN};
     const _covEl=$('#covG5');
