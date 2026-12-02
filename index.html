@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:58</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:22</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:58</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:22</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1532,13 +1532,13 @@ async function run(){
       if(!s.hybk&&tt.sec)s.hybk=tt.sec;
     });
     const kNeed=Array.from(new Set([...limitCands,...trendCands,...auctionCands.map(s=>s.code),...intraShort.map(s=>s.code),...fbShort.map(s=>s.code)]));
-    const klines=await fetchKlines(kNeed);
+    const klines=await fetchKlines(kNeed,26);             // ★26 根：覆盖 20 日位置/连板回溯/昨日上影，黄金5分钟直接复用
     // ★修复K线结构：fetchKlines返回原始{day,open,...}数组，但下方build/渲染/snapRecord读的是ma5/ma10/chg5/vr/yestChg等指标对象，
     //   此前直接传raw导致这些因子恒为undefined(竞价chg5门槛/量比/均线/昨日涨停全部失效)。这里统一转成klineMetrics结果。
     for(const _c in klines){ klines[_c]=klineMetrics(klines[_c]); }
-    // ★黄金5分钟要「昨日上影线/20日位置/连板」，主K线只取12根算不出来 → 该池单独取70根
-    const fbKlines=await fetchKlines(fbShort.map(s=>s.code),70);
-    for(const _c in fbKlines){ fbKlines[_c]=klineMetrics(fbKlines[_c]); }
+    // ★2026-12-02 复用主池 K 线：原为黄金5分钟单独取 70 根（约 90 个请求，且与主池重复抓同一批票）。
+    //   主池已扩到 26 根，足以算 pos20/lbc/shadowY，这里直接别名，不再单独发请求。
+    const fbKlines=klines;
     const kc=Object.keys(klines).length;
     src.push('<li><span class="ok">✓</span> 新浪K线 <b>'+kc+'</b> 条（量比/均线/连板）</li>');
     // ★连板≥4 不推荐（仅用于当日大涨/T+1两组）：高位接力回落风险大 → 从这两组剔除（K线缺失者不误杀）
