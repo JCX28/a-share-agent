@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:28</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:30</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:28</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:30</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1676,8 +1676,9 @@ async function run(){
     // 黄金5分钟（竞价放量）：开0~8% + 竞价换手>0.25% + 9:15→9:25 量能>2.5×
     let g5Picks=buildGolden5(fbShort, fbKlines, _drops, 3);
     g5Picks.forEach(p=>{const f=flows[p.code]; if(f)p.flow=f;});
-    // 竞价两板块都不与「当日大涨」重复出票（竞价额口径相近，避免同一票占两个名额）
-    let _aucCodes=new Set([...auctionPicks,...g5Picks].map(p=>p.code));
+    // ★2026-12-02 当日大涨「可以」包含黄金5分钟的票（用户要求去掉两者互斥）；
+    //   仅保留与「竞价强势」的去重（该板块当前已下线，开关恢复后仍按原规则只排除竞价强势票）
+    let _aucCodes=new Set((ENABLE_AUCTION?auctionPicks:[]).map(p=>p.code));
     const trendPicks=buildTrendPicks(trendShort.filter(s=>!_aucCodes.has(s.code)), klines, flows, nTrendE, sentiment);
     let intraPicks=buildIntraPicks(intraShort, klines, flows, nIntraE);
     // ★盘中冻结：buildIntraPicks是实时版块，auto-refresh每次都会换成"当前涨最高"的票=逐日内顶。
