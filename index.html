@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:52</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:55</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:52</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:55</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -397,7 +397,7 @@ async function fetchAuctionDrop(codes, force){
 // ★2026-12-02 黄金5分钟量能补抓：9:26 运行时对缺 vAll 的候选强制回源重试，最多 3 轮；
 //   3 轮仍取不到的交给排序「降级排最后」（buildGolden5 内 deg 优先键），避免缺数据的票占用前排名额。
 async function refillAucVAll(codes, out){
-  const miss=()=>(codes||[]).filter(c=>!out[c]||out[c].vAll==null);
+  const miss=()=>(codes||[]).filter(c=>{const o=out[c];return !(o&&o.vAll!=null&&o.dd!=null);});
   if(!miss().length)return 0;
   // ★补抓会覆盖 _dropsStat（fetchAuctionDrop 每次重置），这里累计后写回总数，避免面板「竞价路径」被最后一轮 0 请求覆盖
   const base={req:(_dropsStat&&_dropsStat.req)||0,ok:(_dropsStat&&_dropsStat.ok)||0,hit:(_dropsStat&&_dropsStat.hit)||0};
@@ -407,7 +407,7 @@ async function refillAucVAll(codes, out){
     const r=await fetchAuctionDrop(need,true);       // force=1：绕过当日缓存，强制回源
     add.req+=(_dropsStat&&_dropsStat.req)||0;
     add.ok+=(_dropsStat&&_dropsStat.ok)||0;
-    Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null){ out[k]=r[k]; got++; } });
+    Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null&&r[k].dd!=null){ out[k]=r[k]; got++; } });
     if(t<2) await _slp(2000+t*2000);
   }
   _dropsStat={req:base.req+add.req,ok:base.ok+add.ok,hit:base.hit};
@@ -1156,7 +1156,8 @@ function buildGolden5(cands, klines, drops, n){
   const items=[];
   base.forEach(x=>{
     const au=(drops||{})[x.s.code]||null;
-    const hasAu=!!(au&&au.vAll!=null);
+    // ★2026-12-02 完整性 = vAll 与 dd 都有；只缺 dd 时不再算「完整」，避免第⑥关被静默跳过
+    const hasAu=!!(au&&au.vAll!=null&&au.dd!=null);
     if(hasAu&&au.vAll<=2.5)return;                                 // 增强①：9:15→9:25 量能 >2.5×
     if(hasAu&&au.dd!=null&&au.dd>=4)return;                        // 增强②：尾盘跳水≥4pp 剔除
     const deg=hasAu?0:(topSet.has(x.s.code)?1:2);                    // 缺失：前14内=1，其余=2
@@ -1476,7 +1477,7 @@ async function run(){
         const _base=stocks.filter(s=>{
           if(!isMainBoard(s.code)||/ST/i.test(s.name))return false;
           const og=_ogOf(s), fmc=(+s.nmc||0)/1e4;
-          if(!(og>=-3&&og<8))return false;                    // 竞价 -3%~+8%（黄金5分钟）
+          if(!(og>=-0.1&&og<=7))return false;                  // ★2026-12-02 竞价 -0.1%~+7%（低开票不再占池子名额）
           if(!(fmc>0&&fmc<=300))return false;                 // 流通≤300亿
           if(_aucAmtR(s)*fmc*100<300)return false;            // 竞价额≥300万
           return true;
@@ -1616,7 +1617,7 @@ async function run(){
     src.push('<li><span class="'+(_pathOk?'ok':'bad')+'">'+(_pathOk?'✓':'⚠')+'</span> 竞价路径 <b>'+_pathN+'/'+(_reqN+_hitN)+'</b>（成功/请求'+( _hitN?'，其中缓存 '+_hitN:'')+'；9:15→9:25 价格/量能曲线，盈利版块硬依赖）</li>');
     // ★2026-11-25：单独统计「黄金5分钟」的 vAll 覆盖。vAll 是唯一的硬依赖，覆盖不足时本档必空仓，
     //   因此把覆盖数直接挂在板块标题后面（一眼看出本档结果的可信度）。
-    const _g5covN=_g5Need.filter(c=>{const o=_drops[c]; return !!(o&&o.vAll!=null);}).length;
+    const _g5covN=_g5Need.filter(c=>{const o=_drops[c]; return !!(o&&o.vAll!=null&&o.dd!=null);}).length;
     if(_g5Refill)src.push('<li><span class="ok">✓</span> 9:15→9:25 量能补抓成功 <b>'+_g5Refill+'</b> 只（强制回源，最多 3 轮）</li>');
     const _g5missFinal=_g5Need.length-_g5covN;
     if(_g5missFinal>0)src.push('<li><span class="bad">✗</span> 量能 3 轮仍取不到 <b>'+_g5missFinal+'</b> 只，已按「降级」排到最后</li>');
