@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:55</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:58</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:55</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:58</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -397,7 +397,8 @@ async function fetchAuctionDrop(codes, force){
 // ★2026-12-02 黄金5分钟量能补抓：9:26 运行时对缺 vAll 的候选强制回源重试，最多 3 轮；
 //   3 轮仍取不到的交给排序「降级排最后」（buildGolden5 内 deg 优先键），避免缺数据的票占用前排名额。
 async function refillAucVAll(codes, out){
-  const miss=()=>(codes||[]).filter(c=>{const o=out[c];return !(o&&o.vAll!=null&&o.dd!=null);});
+  // 重试只针对 vAll：dd 结构性缺失时（9:20~9:25 无 tick）重抓也拿不到，白烧请求；只影响排序优先级
+  const miss=()=>(codes||[]).filter(c=>{const o=out[c];return !(o&&o.vAll!=null);});
   if(!miss().length)return 0;
   // ★补抓会覆盖 _dropsStat（fetchAuctionDrop 每次重置），这里累计后写回总数，避免面板「竞价路径」被最后一轮 0 请求覆盖
   const base={req:(_dropsStat&&_dropsStat.req)||0,ok:(_dropsStat&&_dropsStat.ok)||0,hit:(_dropsStat&&_dropsStat.hit)||0};
@@ -407,7 +408,7 @@ async function refillAucVAll(codes, out){
     const r=await fetchAuctionDrop(need,true);       // force=1：绕过当日缓存，强制回源
     add.req+=(_dropsStat&&_dropsStat.req)||0;
     add.ok+=(_dropsStat&&_dropsStat.ok)||0;
-    Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null&&r[k].dd!=null){ out[k]=r[k]; got++; } });
+    Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null){ out[k]=r[k]; got++; } });
     if(t<2) await _slp(2000+t*2000);
   }
   _dropsStat={req:base.req+add.req,ok:base.ok+add.ok,hit:base.hit};
@@ -1156,11 +1157,13 @@ function buildGolden5(cands, klines, drops, n){
   const items=[];
   base.forEach(x=>{
     const au=(drops||{})[x.s.code]||null;
-    // ★2026-12-02 完整性 = vAll 与 dd 都有；只缺 dd 时不再算「完整」，避免第⑥关被静默跳过
-    const hasAu=!!(au&&au.vAll!=null&&au.dd!=null);
-    if(hasAu&&au.vAll<=2.5)return;                                 // 增强①：9:15→9:25 量能 >2.5×
-    if(hasAu&&au.dd!=null&&au.dd>=4)return;                        // 增强②：尾盘跳水≥4pp 剔除
-    const deg=hasAu?0:(topSet.has(x.s.code)?1:2);                    // 缺失：前14内=1，其余=2
+    // ★完整性 = vAll 与 dd 双全（用于排序优先级）；但第⑤关只要 vAll 存在就照样生效，
+    //   否则「有 vAll、缺 dd」的票会连 vAll≤2.5 都不筛，等于放松了过滤。
+    const hasV=!!(au&&au.vAll!=null);
+    const full=hasV&&au.dd!=null;
+    if(hasV&&au.vAll<=2.5)return;                                  // 增强①：9:15→9:25 量能 >2.5×
+    if(full&&au.dd>=4)return;                                      // 增强②：尾盘跳水≥4pp 剔除
+    const deg=full?0:(topSet.has(x.s.code)?1:2);                    // 缺失：前14内=1，其余=2
     items.push({s:x.s,og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,au,deg});
   });
   items.sort((a,b)=>(a.deg-b.deg)||(a.og-b.og)||(b.aucAmt-a.aucAmt));
