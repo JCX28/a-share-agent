@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:24</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:30</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:24</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:30</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1122,31 +1122,44 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
 // 177 日无前视（有量能曲线）：310 只/152 天，均 +0.79%、涨≥1.5% 40.6%、崩盘 20.6%、T+1 +2.03%。
 // 427 日（缺量能曲线，换手+开幅代理）：换手>0.25% 均 +0.28%，换手>0.5% 均 +0.50%。
 // 通用：竞价额≥300万、流通≤300亿、尾盘跳水≥4pp 剔除；按竞价涨幅升序取 3 只。
-function buildGolden5(cands, klines, drops, n){
+// ★2026-11-25 三层架构：前四关用新浪快照（主链路，保证出票）；东财逐笔只做「增强过滤」（⑤vAll ⑥dd）。
+//   逐笔缺失不再整只剔除，改为降级放行（498天实测 -0.09pp），避免东财限流导致整档空仓。
+// 黄金5分钟：①开幅0~8% ②流通≤300亿 ③竞价额≥300万 ④竞价换手>0.25%，返回按开幅升序的候选
+function g5BaseList(cands){
   const out=[];
   (cands||[]).forEach(s=>{
     if(!isMainBoard(s.code)||/ST/i.test(s.name))return;
     if(!(+s.open&&+s.settlement))return;
     const pre=s._fbPre||null;
     const og=pre?pre.og:((+s.open/+s.settlement-1)*100);
-    if(!(og>=0&&og<8))return;                                      // 开幅 0%~8%
+    if(!(og>=0&&og<8))return;
     const fmc=(+s.nmc||0)/1e4;
-    if(!(fmc>0&&fmc<=300))return;                                  // 流通≤300亿
+    if(!(fmc>0&&fmc<=300))return;
     const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0));
     const aucAmt=pre?pre.aucAmt:(amtR*fmc*100);
-    if(aucAmt<300)return;                                          // 竞价额≥300万
-    if(!(amtR>0.25))return;                                        // 竞价换手 >0.25%
-    // ★2026-11-25 三层架构：前四关用新浪快照（主链路，保证出票）；东财逐笔只做「增强过滤」。
-    //   逐笔缺失时不再整只剔除，改为降级放行并打标记（498天实测代价 -0.09pp），避免东财限流导致整档空仓。
-    const au=drops[s.code]||null;
+    if(aucAmt<300)return;
+    if(!(amtR>0.25))return;
+    out.push({s,og,aucAmt,amtR});
+  });
+  return out.sort((a,b)=>(a.og-b.og)||(b.aucAmt-a.aucAmt));   // 开幅升序（越低开越优先）
+}
+function buildGolden5(cands, klines, drops, n){
+  const base=g5BaseList(cands);
+  // ★2026-12-02：先比开幅取前 7 只 → 只在这 7 只里比较量能是否取到：
+  //   有数据的按开幅排在前；7 只里仍缺数据的排在这 7 只之后；第 8 名及以后的缺失票再往后。
+  const top7=new Set(base.slice(0,7).map(x=>x.s.code));
+  const items=[];
+  base.forEach(x=>{
+    const au=(drops||{})[x.s.code]||null;
     const hasAu=!!(au&&au.vAll!=null);
     if(hasAu&&au.vAll<=2.5)return;                                 // 增强①：9:15→9:25 量能 >2.5×
     if(hasAu&&au.dd!=null&&au.dd>=4)return;                        // 增强②：尾盘跳水≥4pp 剔除
-    out.push({s,og,aucAmt,amtR,au,deg:!hasAu});
+    const deg=hasAu?0:(top7.has(x.s.code)?1:2);                    // 缺失：前7内=1，其余=2
+    items.push({s:x.s,og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,au,deg});
   });
-  out.sort((a,b)=>((a.deg?1:0)-(b.deg?1:0))||(a.og-b.og)||(b.aucAmt-a.aucAmt)); // 量能取不到的排最后；其余按竞价涨幅升序（越低开越优先）
-  return out.slice(0,n||3).map(x=>{
-    x.s._g5={og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,path:x.au,deg:x.deg};
+  items.sort((a,b)=>(a.deg-b.deg)||(a.og-b.og)||(b.aucAmt-a.aucAmt));
+  return items.slice(0,n||3).map(x=>{
+    x.s._g5={og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,path:x.au,deg:!!x.deg};
     return x.s;
   });
 }
@@ -1576,18 +1589,8 @@ async function run(){
     const _lb2Codes=trendShort.filter(s=>{const m=klines[s.code]; return !!(m&&m.lbc===2);}).map(s=>s.code);
     // ★2026-11-24：只对「已过黄金5分钟前四关（开幅/市值/竞价额/竞价换手）」的候选抓逐笔。
     //   其余候选后面必被 buildGolden5 剔除，白占配额还会抬高整批超时概率（实测 100 只 → 约 17 只）。
-    const _g5Need=fbShort.filter(s=>{
-      if(!(+s.open&&+s.settlement))return false;
-      const pre=s._fbPre||null;
-      const og=pre?pre.og:((+s.open/+s.settlement-1)*100);
-      if(!(og>=0&&og<8))return false;
-      const fmc=(+s.nmc||0)/1e4; if(!(fmc>0&&fmc<=300))return false;
-      const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0));
-      const aucAmt=pre?pre.aucAmt:(amtR*fmc*100);
-      if(aucAmt<300)return false;
-      if(!(amtR>0.25))return false;
-      return true;
-    }).map(s=>s.code);
+    const _g5Base=g5BaseList(fbShort);                    // 通过①②③④，已按开幅升序
+    const _g5Need=_g5Base.slice(0,7).map(x=>x.s.code);    // ★先比开幅：只对前 7 只做量能补抓/校验
     // ★2026-11-25：竞价强势档只对「排名靠前 30 只」抓逐笔（按竞价换手降序，与正式排序同向）。
     //   排名靠后的候选跳过逐笔检查（缺失本就放行，见 _badAuc），把东财逐笔从约 70 条压到 30 条，
     //   降低竞价时段整批超时的概率。
