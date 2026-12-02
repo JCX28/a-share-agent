@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:30</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:33</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:30</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:33</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -833,7 +833,9 @@ async function loadMktVol(){
 // ★2026-12-02 竞价·强势确认：暂时下线（用户要求，后续要用把 ENABLE_AUCTION 改回 true 即可）
 //   false → 不计算、不渲染、不抓该档的 30 条逐笔、不进记录；其余三个板块不受影响
 const ENABLE_AUCTION=false;
-if(!ENABLE_AUCTION){const _ga=document.getElementById('gAuction'); if(_ga)_ga.style.display='none';}
+// 隐藏必须等 DOM 就绪：脚本可能在 #gAuction 之前执行，直接 getElementById 会拿到 null
+function _hideAucGroup(){const _ga=document.getElementById('gAuction'); if(_ga)_ga.style.display='none';}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_hideAucGroup); else _hideAucGroup();
 function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPoolMap, drops, prevMap){
   flows=flows||{};
   if(!(hotSector instanceof Set))hotSector=new Set();
