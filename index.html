@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:50</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:52</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:50</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:52</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -399,13 +399,18 @@ async function fetchAuctionDrop(codes, force){
 async function refillAucVAll(codes, out){
   const miss=()=>(codes||[]).filter(c=>!out[c]||out[c].vAll==null);
   if(!miss().length)return 0;
-  let got=0;
+  // ★补抓会覆盖 _dropsStat（fetchAuctionDrop 每次重置），这里累计后写回总数，避免面板「竞价路径」被最后一轮 0 请求覆盖
+  const base={req:(_dropsStat&&_dropsStat.req)||0,ok:(_dropsStat&&_dropsStat.ok)||0,hit:(_dropsStat&&_dropsStat.hit)||0};
+  let got=0,add={req:0,ok:0};
   for(let t=0;t<3;t++){
     const need=miss(); if(!need.length)break;
     const r=await fetchAuctionDrop(need,true);       // force=1：绕过当日缓存，强制回源
+    add.req+=(_dropsStat&&_dropsStat.req)||0;
+    add.ok+=(_dropsStat&&_dropsStat.ok)||0;
     Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null){ out[k]=r[k]; got++; } });
     if(t<2) await _slp(2000+t*2000);
   }
+  _dropsStat={req:base.req+add.req,ok:base.ok+add.ok,hit:base.hit};
   return got;
 }
 async function fetchKlines(codes, n=12){ // 日K：{d,o,c,h,l,v}，升序(旧→新)。有网关走新浪JSON接口，否则走JSONP（窄带兜底，量单位=股，量比不受影响）
