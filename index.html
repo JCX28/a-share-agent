@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:22</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:28</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:22</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:28</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -830,6 +830,10 @@ async function loadMktVol(){
                minAmt:ratio<0.85?3000:0};
   }catch(e){}
 }
+// ★2026-12-02 竞价·强势确认：暂时下线（用户要求，后续要用把 ENABLE_AUCTION 改回 true 即可）
+//   false → 不计算、不渲染、不抓该档的 30 条逐笔、不进记录；其余三个板块不受影响
+const ENABLE_AUCTION=false;
+if(!ENABLE_AUCTION){const _ga=document.getElementById('gAuction'); if(_ga)_ga.style.display='none';}
 function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPoolMap, drops, prevMap){
   flows=flows||{};
   if(!(hotSector instanceof Set))hotSector=new Set();
@@ -1612,7 +1616,7 @@ async function run(){
     // ★2026-11-25：竞价强势档只对「排名靠前 30 只」抓逐笔（按竞价换手降序，与正式排序同向）。
     //   排名靠后的候选跳过逐笔检查（缺失本就放行，见 _badAuc），把东财逐笔从约 70 条压到 30 条，
     //   降低竞价时段整批超时的概率。
-    const _aucTop30=auctionCands.slice().sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,30).map(s=>s.code);
+    const _aucTop30=ENABLE_AUCTION?auctionCands.slice().sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,30).map(s=>s.code):[];
     const _drops=await fetchAuctionDrop(Array.from(new Set([..._aucTop30,..._g5Need,..._lb2Codes])));
     // ★黄金5分钟量能补抓：缺 vAll 的候选强制重试 3 轮，仍缺则在排序里排到最后
     const _g5Refill=await refillAucVAll(_g5Need, _drops);
@@ -1668,7 +1672,7 @@ async function run(){
       trendShort=[];
       if(_cutV)src.push('<li><span class="bad">✗</span> 大盘放量（量能 '+_volState.ratio.toFixed(2)+'≥1.15）当日大涨组空仓，剔除 <b>'+_cutV+'</b> 只</li>');
     }
-    let auctionPicks=buildAuctionPicks(auctionCands, klines, flows, ztSector, sentiment, nAucE+3, ztMap, _drops, prevMap);
+    let auctionPicks=ENABLE_AUCTION?buildAuctionPicks(auctionCands, klines, flows, ztSector, sentiment, nAucE+3, ztMap, _drops, prevMap):[];
     // 黄金5分钟（竞价放量）：开0~8% + 竞价换手>0.25% + 9:15→9:25 量能>2.5×
     let g5Picks=buildGolden5(fbShort, fbKlines, _drops, 3);
     g5Picks.forEach(p=>{const f=flows[p.code]; if(f)p.flow=f;});
@@ -1708,10 +1712,10 @@ async function run(){
     // 6) 渲染
     $('#cTrend').textContent=trendPicks.length+' / '+nTrendE;
     $('#pTrend').innerHTML=trendPicks.length?trendPicks.map((p,i)=>pickCard(p,i+1,false,klines[p.code])).join(''):'<div class="empty">'+(sentiment<0.3?'情绪极弱·仅保留最强1只（暂无符合条件）':'暂无符合条件的票（需选股时涨幅0.5%~7%、高开≤5.7%且未涨停、分时位置≥20%、现价不低于均价）')+'</div>';
-    $('#cAuction').textContent=auctionPicks.length+' / '+nAucE;
-    $('#pAuction').innerHTML=auctionPicks.length?auctionPicks.map(p=>auctionCard(p,p._rk||1,klines[p.code])).join(''):'<div class="empty">'+(auctionPicks._weakSkip?'今日<b>空仓·弱信号共振</b>：本已选出 1 只，但命中 6 条弱信号中的 '+auctionPicks._weakN+' 条（昨日首板 / 10日涨幅30~45% / 昨收在振幅上沿≥85% / 流通30~50亿 / 昨量比1.0~1.8 / 高开3.7~5.0%），按回测规则整日跳过':(sentiment<0.3?'情绪极弱·仅保留最强1只':'今日<b>空仓</b>：首选四档与备选十层均未命中（入池前提：高开2.4%~7.7%、竞价换手≥0.25%、流通市值≤110亿）'))+'</div>';
+    if(ENABLE_AUCTION)$('#cAuction').textContent=auctionPicks.length+' / '+nAucE;
+    if(ENABLE_AUCTION)$('#pAuction').innerHTML=auctionPicks.length?auctionPicks.map(p=>auctionCard(p,p._rk||1,klines[p.code])).join(''):'<div class="empty">'+(auctionPicks._weakSkip?'今日<b>空仓·弱信号共振</b>：本已选出 1 只，但命中 6 条弱信号中的 '+auctionPicks._weakN+' 条（昨日首板 / 10日涨幅30~45% / 昨收在振幅上沿≥85% / 流通30~50亿 / 昨量比1.0~1.8 / 高开3.7~5.0%），按回测规则整日跳过':(sentiment<0.3?'情绪极弱·仅保留最强1只':'今日<b>空仓</b>：首选四档与备选十层均未命中（入池前提：高开2.4%~7.7%、竞价换手≥0.25%、流通市值≤110亿）'))+'</div>';
     // 首选空仓提示：首选四档任一命中即出首选；备选仅空仓日按十层补（L1 → 缩量二板 → b1/b2 → A → C → D → H1/H2/H3 高开承接），皆不中则不出备选
-    if(auctionPicks.length&&!auctionPicks.some(p=>p._rk===1))
+    if(ENABLE_AUCTION&&auctionPicks.length&&!auctionPicks.some(p=>p._rk===1))
       $('#pAuction').insertAdjacentHTML('afterbegin','<div class="empty" style="color:var(--orange);border-bottom:1px dashed var(--orange)">今日无合格首选票 · <b>首选空仓</b>；下方为<b>备选</b>（近200日：备选74天 封板60.8%、合计139天 67.6%）。<details class="dtl"><summary>首选四档 / 备选十层规则</summary><div><b>首选</b>（任一档）：<b>①首板档</b> 昨日首板 + 10日涨幅15%~45% + 竞价换手≥0.70% + 竞价额≥1500万 + 市值≤80亿；<b>②二连板档</b> 昨日2连板 + 高开4.3%~5.7% + 竞价换手≥1.2% + 市值40~80亿；<b>③高位连板档</b> 昨日≥3连板 + 竞价换手≥0.70% + 竞价额≥3000万；<b>④高置信档</b> 10日涨幅35%~45% + 竞价换手≥0.35% + 高开≤5.3% + 昨量比≥0.7。<br><b>备选</b>（首选空仓日按序取，同层取综合分最高）：①L1温和高开承接 2.4%~3.7% + 换手≥1.0% + 额≥2000万 + 开盘贴60日高≥-3% + 市值≤110亿（35天 60.0%）；②缩量二板 昨2连板 + 昨量比&lt;1.0 + 高开4.3%~5.7% + 换手≥1.0% + 额≥2000万（11样本 90.9%）；③量比爆发 昨非连板 + 10日涨幅0~30% + 高开3.7%~5.7% + 换手≥0.35% + 量比≥2.0（31天 64.5%）；④未涨停补涨 昨未涨停 + 10日涨幅10%~45% + 高开4.0%~5.7% + 换手≥0.35% + 量比≥1.0 + 市值≤80亿（19天 57.9%）；⑤A高开有板 昨1~2连板 + 高开4.5%~5.7% + 换手≥0.25% + 额≥1000万（27天 59.3%）；⑥C大额低位 昨非连板 + 10日涨幅≤30% + 高开4.0%~5.7% + 换手≥0.25% + 额≥3000万（10天 40.0%）；⑦D二板量比 昨2连板 + 10日涨幅≤30% + 高开3.7%~5.7% + 换手≥0.25% + 量比≥1.5（4天 50.0%）；⑧H1 5.7%~6.3% + 换手≥1.5% + 市值≤110亿（14天 92.9%）；⑨H2 5.7%~7.2% + 换手≥1.5% + 昨收在振幅上沿≥90%（9天 77.8%）；⑩H3 6.9%~7.7% + 额≥5000万 + 开盘低于20日高≥3%（16天 81.2%）。<br>入池前提：高开2.4%~7.7%、竞价换手≥0.25%、市值≤110亿。</div></details></div>');
     $('#cG5').textContent=g5Picks.length+' / 3';
     $('#pG5').innerHTML=g5Picks.length?g5Picks.map((p,i)=>goldenCard(p,i+1,fbKlines[p.code])).join(''):'<div class="empty">今日<b>无黄金5分钟候选</b>：需「竞价 0%~8% + 竞价换手&gt;0.25% + 竞价额≥300万 + 流通≤300亿」（主链路，只依赖新浪快照，必定可算）；另有增强过滤「9:15→9:25 量能&gt;2.5× + 尾盘跳水&lt;4pp」，逐笔取不到时自动降级放行并标注。<br>该档约 25/177 天无票，空仓属正常。</div>';
@@ -1725,7 +1729,7 @@ async function run(){
     // 时间守卫：竞价·强势是9:26竞价时点选股；已过竞价窗口后，盘中重算的竞价结果仅作参考。
     //   当日大涨已改为「选股时刻→收盘」口径，盘中任意时刻有效，不再提示勿追高。
     const _n2=new Date(),_hm2=_n2.getHours()*60+_n2.getMinutes(),_wk2=_n2.getDay();
-    if(!(_wk2>=1&&_wk2<=5&&_hm2>=545&&_hm2<=570)){
+    if(ENABLE_AUCTION&&!(_wk2>=1&&_wk2<=5&&_hm2>=545&&_hm2<=570)){
       const _note='<div class="empty" style="color:var(--orange);border-bottom:1px dashed var(--orange)">已过9:30 · 竞价卡片仅作回看（换手/量比已混入盘中成交），9:26 结论见「对账闭环」。</div>';
       const _pa=$('#pAuction');
       if(_pa)_pa.insertAdjacentHTML('afterbegin',_note);
@@ -1741,7 +1745,7 @@ async function run(){
     __LASTPICK={auction:__autoAuction, trend:__autoTrend, intra:__autoIntra, g5:__autoG5};
     maybeSaveSnap({auction:__autoAuction, trend:__autoTrend, intra:__autoIntra});
 
-    setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b> + 竞价强势<b>${auctionPicks.length}</b> + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`,'ok');
+    setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`,'ok');
   }catch(e){
     setStatus('执行失败：'+e.message,'bad');
     $('#src').innerHTML='<ul style="list-style:none;line-height:1.9">'+src.join('')+'</ul>';
