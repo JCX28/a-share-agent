@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:39</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 10:50</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:39</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-02 10:50</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -404,7 +404,7 @@ async function refillAucVAll(codes, out){
     const need=miss(); if(!need.length)break;
     const r=await fetchAuctionDrop(need,true);       // force=1：绕过当日缓存，强制回源
     Object.keys(r).forEach(k=>{ if(r[k]&&r[k].vAll!=null){ out[k]=r[k]; got++; } });
-    if(t<2) await _slp(700+t*500);
+    if(t<2) await _slp(2000+t*2000);
   }
   return got;
 }
@@ -1132,12 +1132,12 @@ function g5BaseList(cands){
     if(!(+s.open&&+s.settlement))return;
     const pre=s._fbPre||null;
     const og=pre?pre.og:((+s.open/+s.settlement-1)*100);
-    if(!(og>=0&&og<8))return;
+    if(!isFinite(og)||!(og>=0&&og<8))return;
     const fmc=(+s.nmc||0)/1e4;
     if(!(fmc>0&&fmc<=300))return;
     const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0));
     const aucAmt=pre?pre.aucAmt:(amtR*fmc*100);
-    if(aucAmt<300)return;
+    if(!isFinite(aucAmt)||aucAmt<300)return;
     if(!(amtR>0.25))return;
     out.push({s,og,aucAmt,amtR});
   });
@@ -1145,16 +1145,16 @@ function g5BaseList(cands){
 }
 function buildGolden5(cands, klines, drops, n){
   const base=g5BaseList(cands);
-  // ★2026-12-02：先比开幅取前 7 只 → 只在这 7 只里比较量能是否取到：
-  //   有数据的按开幅排在前；7 只里仍缺数据的排在这 7 只之后；第 8 名及以后的缺失票再往后。
-  const top7=new Set(base.slice(0,7).map(x=>x.s.code));
+  // ★2026-12-02：先比开幅取前 14 只 → 只在这 14 只里比较量能是否取到：
+  //   有数据的按开幅排在前；14 只里仍缺数据的排在这 14 只之后；第 15 名及以后的缺失票再往后。
+  const topSet=new Set(base.slice(0,14).map(x=>x.s.code));
   const items=[];
   base.forEach(x=>{
     const au=(drops||{})[x.s.code]||null;
     const hasAu=!!(au&&au.vAll!=null);
     if(hasAu&&au.vAll<=2.5)return;                                 // 增强①：9:15→9:25 量能 >2.5×
     if(hasAu&&au.dd!=null&&au.dd>=4)return;                        // 增强②：尾盘跳水≥4pp 剔除
-    const deg=hasAu?0:(top7.has(x.s.code)?1:2);                    // 缺失：前7内=1，其余=2
+    const deg=hasAu?0:(topSet.has(x.s.code)?1:2);                    // 缺失：前14内=1，其余=2
     items.push({s:x.s,og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,au,deg});
   });
   items.sort((a,b)=>(a.deg-b.deg)||(a.og-b.og)||(b.aucAmt-a.aucAmt));
@@ -1165,7 +1165,13 @@ function buildGolden5(cands, klines, drops, n){
 }
 // 9:26 候选池锁定：竞价窗口内算出的名单与竞价口径存 localStorage，同日刷新/重开沿用，避免盘中换手率把门槛冲开
 function fbLockKey(){return 'fb926v2_'+todayKey();}
-function fbLockGet(){try{const v=JSON.parse(localStorage.getItem(fbLockKey())||'null');return Array.isArray(v)&&v.length?v:null;}catch(e){return null;}}
+function fbLockGet(){
+  try{
+    const cur=fbLockKey();
+    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('fb926v2_')===0&&k!==cur)localStorage.removeItem(k);}
+    const v=JSON.parse(localStorage.getItem(cur)||'null');return Array.isArray(v)&&v.length?v:null;
+  }catch(e){return null;}
+}
 function fbLockSet(arr){try{localStorage.setItem(fbLockKey(),JSON.stringify(arr));}catch(e){}}
 function auctionCard(p, rank, km){
   rank=p._rk||rank; // 首选=1（四档任一命中）；备选=2（仅首选空仓日出现：L1 → 缩量二板 → b1/b2 → A → C → D → H1/H2/H3 十层依次命中）
@@ -1476,7 +1482,10 @@ async function run(){
         const seen=new Set();
         return [..._a1,..._a2].filter(s=>{if(seen.has(s.code))return false;seen.add(s.code);return true;});
       })();
-      if(sessMinsNow()<5&&fbShort.length){                  // 竞价窗口内：锁定名单+竞价口径
+      // ★2026-12-02 锁定只允许发生在竞价窗口（≤9:29:30）：9:30 之后 turnoverratio 已是盘中累计换手，
+      //   若此时锁定，第④关「竞价换手>0.25%」全天失效（盘中换手远大于竞价换手）。
+      const _nd=new Date(), _hmNow=_nd.getHours()*100+_nd.getMinutes()+_nd.getSeconds()/60;
+      if(_hmNow<=929.5&&fbShort.length){                    // 竞价窗口内：锁定名单+竞价口径
         fbLockSet(fbShort.map(s=>({code:s.code,og:_ogOf(s),amtR:_aucAmtR(s),aucAmt:_aucAmtR(s)*((+s.nmc||0)/1e4)*100})));
       }else{
         _fbLive=true;
@@ -1590,7 +1599,7 @@ async function run(){
     // ★2026-11-24：只对「已过黄金5分钟前四关（开幅/市值/竞价额/竞价换手）」的候选抓逐笔。
     //   其余候选后面必被 buildGolden5 剔除，白占配额还会抬高整批超时概率（实测 100 只 → 约 17 只）。
     const _g5Base=g5BaseList(fbShort);                    // 通过①②③④，已按开幅升序
-    const _g5Need=_g5Base.slice(0,7).map(x=>x.s.code);    // ★先比开幅：只对前 7 只做量能补抓/校验
+    const _g5Need=_g5Base.slice(0,14).map(x=>x.s.code);   // ★先比开幅：只对前 14 只做量能补抓/校验（7 只常被⑤⑥剔到不足 3 只）
     // ★2026-11-25：竞价强势档只对「排名靠前 30 只」抓逐笔（按竞价换手降序，与正式排序同向）。
     //   排名靠后的候选跳过逐笔检查（缺失本就放行，见 _badAuc），把东财逐笔从约 70 条压到 30 条，
     //   降低竞价时段整批超时的概率。
