@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-02 13:36</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-03 09:48</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-02 13:36</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-03 09:48</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1157,9 +1157,9 @@ function g5BaseList(cands){
 }
 function buildGolden5(cands, klines, drops, n){
   const base=g5BaseList(cands);
-  // ★2026-12-02：先比开幅取前 14 只 → 只在这 14 只里比较量能是否取到：
-  //   有数据的按开幅排在前；14 只里仍缺数据的排在这 14 只之后；第 15 名及以后的缺失票再往后。
-  const topSet=new Set(base.slice(0,14).map(x=>x.s.code));
+  // ★2026-12-03：先比开幅取前 17 只 → 只在这 17 只里比较量能是否取到：
+  //   有数据的按开幅排在前；17 只里仍缺数据的排在这 17 只之后；第 18 名及以后的缺失票再往后。
+  const topSet=new Set(base.slice(0,17).map(x=>x.s.code));
   const items=[];
   base.forEach(x=>{
     const au=(drops||{})[x.s.code]||null;
@@ -1169,7 +1169,7 @@ function buildGolden5(cands, klines, drops, n){
     const full=hasV&&au.dd!=null;
     if(hasV&&au.vAll<=2.5)return;                                  // 增强①：9:15→9:25 量能 >2.5×
     if(full&&au.dd>=4)return;                                      // 增强②：尾盘跳水≥4pp 剔除
-    const deg=full?0:(topSet.has(x.s.code)?1:2);                    // 缺失：前14内=1，其余=2
+    const deg=full?0:(topSet.has(x.s.code)?1:2);                    // 缺失：前17内=1，其余=2
     items.push({s:x.s,og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,au,deg});
   });
   items.sort((a,b)=>(a.deg-b.deg)||(a.og-b.og)||(b.aucAmt-a.aucAmt));
@@ -1614,7 +1614,7 @@ async function run(){
     // ★2026-11-24：只对「已过黄金5分钟前四关（开幅/市值/竞价额/竞价换手）」的候选抓逐笔。
     //   其余候选后面必被 buildGolden5 剔除，白占配额还会抬高整批超时概率（实测 100 只 → 约 17 只）。
     const _g5Base=g5BaseList(fbShort);                    // 通过①②③④，已按开幅升序
-    const _g5Need=_g5Base.slice(0,14).map(x=>x.s.code);   // ★先比开幅：只对前 14 只做量能补抓/校验（7 只常被⑤⑥剔到不足 3 只）
+    const _g5Need=_g5Base.slice(0,17).map(x=>x.s.code);   // ★先比开幅：只对前 17 只做量能补抓/校验（7 只常被⑤⑥剔到不足 3 只）
     // ★2026-11-25：竞价强势档只对「排名靠前 30 只」抓逐笔（按竞价换手降序，与正式排序同向）。
     //   排名靠后的候选跳过逐笔检查（缺失本就放行，见 _badAuc），把东财逐笔从约 70 条压到 30 条，
     //   降低竞价时段整批超时的概率。
