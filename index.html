@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-03 10:04</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-03 10:25</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-03 10:04</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-03 10:25</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -147,7 +147,7 @@
     <div class="group" id="gG5">
       <div class="ghead"><span class="t-orange">黄金5分钟（竞价放量）</span><span class="tagc orange" id="cG5">0 / 4</span><span class="tagc" id="covG5" style="display:none"></span></div>
       <div class="picks" id="pG5"><div class="empty">等待运行</div></div>
-      <div class="note">口径（GitHub/通达信流传最广的「黄金5分钟」竞价公式）：竞价涨幅 <b>0%~8%</b> + 竞价换手 <b>&gt;0.25%</b> + 9:15→9:25 竞价量能 <b>&gt;2.5×</b>；通用：竞价额 ≥300 万、流通 ≤300 亿、尾盘跳水≥6pp 剔除。按<b>竞价涨幅升序</b>取 3 只。买点=9:25 集合竞价成交价（即开盘价），目标当日收盘。<br><b>取数分层</b>：前四关（开幅/市值/竞价额/换手）走<b>新浪快照</b>，必定可算；后两关（量能/跳水）走<b>东财逐笔</b>，取不到时<b>降级放行</b>并在票面标注「量能未取到·已降级」（498 天对照代价 -0.09pp），避免接口限流造成整档空仓。标题右侧「vAll 覆盖 x/y」为增强关的可用比例。</div>
+      <div class="note">口径（GitHub/通达信流传最广的「黄金5分钟」竞价公式）：竞价涨幅 <b>0%~8%</b> + 竞价换手 <b>&gt;0.25%</b> + 9:15→9:25 竞价量能 <b>&gt;2.5×</b>；通用：竞价额 ≥300 万、流通 ≤300 亿、尾盘跳水≥6pp 剔除。按<b>竞价涨幅升序</b>取 4 只后，再按<b>末5分钟量能（9:20→9:25，g20）由大到小</b>排列展示（缺该数据的排最后）。买点=9:25 集合竞价成交价（即开盘价），目标当日收盘。<br><b>取数分层</b>：前四关（开幅/市值/竞价额/换手）走<b>新浪快照</b>，必定可算；后两关（量能/跳水）走<b>东财逐笔</b>，取不到时<b>降级放行</b>并在票面标注「量能未取到·已降级」（498 天对照代价 -0.09pp），避免接口限流造成整档空仓。标题右侧「vAll 覆盖 x/y」为增强关的可用比例。</div>
       <details class="dtl"><summary>回测依据（无前视）</summary><div><b>177 日（20260302~20261118，含量能曲线）</b>：310 只/152 天，均 <b>+0.79%</b>、涨≥1.5% <b>40.6%</b>、崩盘(≤-3%) 20.6%、T+1 择高卖 +2.03%；约 25 天无票。<b>427 日（20250205~20261111，缺量能曲线，用「竞价额/昨日成交额」代理）</b>：换手&gt;0.25% 均 +0.28%；换手&gt;0.5% 均 <b>+0.50%</b>、涨≥1.5% 43.2%、崩盘 31.3%，前后半段 +0.49%/+0.50% 稳定。<b>结论：能赚但崩盘率高，必须止损。</b></div></details>
     </div>
     <div class="group" id="gIntra">
@@ -1173,7 +1173,14 @@ function buildGolden5(cands, klines, drops, n){
     items.push({s:x.s,og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,au,deg});
   });
   items.sort((a,b)=>(a.deg-b.deg)||(a.og-b.og)||(b.aucAmt-a.aucAmt));
-  return items.slice(0,n||3).map(x=>{
+  const picked=items.slice(0,n||3);
+  // ★2026-12-03：选出的 N 只再按「末5分钟量能 g20」由大到小重排（g20 缺失的排最后）
+  picked.sort((a,b)=>{
+    const ga=(a.au&&a.au.g20!=null)?a.au.g20:-1;
+    const gb=(b.au&&b.au.g20!=null)?b.au.g20:-1;
+    return gb-ga;
+  });
+  return picked.map(x=>{
     x.s._g5={og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,path:x.au,deg:!!x.deg};
     return x.s;
   });
