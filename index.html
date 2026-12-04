@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-04 19:37</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-04 19:41</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-04 19:37</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-04 19:41</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -470,10 +470,6 @@ function klineMetrics(kl){
     if(r>=9.7){lbc++;}else{break;}
   }
   const yestChg=(_pb.length>=2)?((_pb[_pb.length-1].c/_pb[_pb.length-2].c-1)*100):0; // 昨日涨幅（昨收可得，无前视）
-  // ★2026-12-04：前天/昨天是否涨停（9:26 无前视，主板 10% 口径）——黄金5分钟剔除「前涨停+昨涨6.5~10未封板+g20<9」
-  const _limC=c=>Math.round(c*1.1*100)/100;
-  const zt2=(_pb.length>=3)?((+_pb[_pb.length-2].c>=_limC(+_pb[_pb.length-3].c)*0.999)||((+_pb[_pb.length-2].h||0)>=_limC(+_pb[_pb.length-3].c)*0.999)):false;
-  const zt1=(_pb.length>=2)?(+_pb[_pb.length-1].c>=_limC(+_pb[_pb.length-2].c)*0.999):false;
   // 盘中早盘标记：09:30~11:30 且最后一根日K=今日 → 此时 vr 是"今日累计量/前5日均量"(约0.2)，
   //   与 9:26竞价(昨日量比)、午后/收盘(近全天量比)语义不同，量能打分口径需分开（回测14）。
   const _n=new Date(),_hm=_n.getHours()*60+_n.getMinutes();
@@ -499,7 +495,7 @@ function klineMetrics(kl){
   // ★昨日上影线%（(昨高-昨收)/前日收盘）：盈利版块用，长上影＝昨日冲高失败、今日低开易被套
   const shadowY=(_pl&&_pc1>0&&+_pl.h>+_pl.c)?((+_pl.h-+_pl.c)/_pc1*100):null;
   return {price:last.c, vr, vrY, ma5, ma10, chg5, chg5Y, chg10, lbc, vol:last.v, yestChg, intraday, hi20, hi60, posy,
-    ampY, pos20, shadowY, zt2, zt1, broke5:last.c<ma5, broke10:last.c<ma10,
+    ampY, pos20, shadowY, broke5:last.c<ma5, broke10:last.c<ma10,
     // ★昨日收盘价/昨日成交量（手）：恒取「不含今日」的 _pb，供承接比等 9:26 口径使用（last 可能含今日K线）
     yVol:(_pb.length?_pb[_pb.length-1].v:null), yPrice:(_pb.length?_pb[_pb.length-1].c:null)};
 }
@@ -1167,9 +1163,6 @@ function buildGolden5(cands, klines, drops, n){
   const items=[];
   base.forEach(x=>{
     const au=(drops||{})[x.s.code]||null;
-    // ★2026-12-04：剔除「前天涨停 + 昨天涨6.5~10%未封板 + 今早末5分钟量能 g20<9」（K线或g20缺失不误杀）
-    const km=klines&&klines[x.s.code];
-    if(km&&km.zt2&&!km.zt1&&km.yestChg>6.5&&au&&au.g20!=null&&au.g20<9)return;
     // ★完整性 = vAll 与 dd 双全（用于排序优先级）；但第⑤关只要 vAll 存在就照样生效，
     //   否则「有 vAll、缺 dd」的票会连 vAll≤2.5 都不筛，等于放松了过滤。
     const hasV=!!(au&&au.vAll!=null);
