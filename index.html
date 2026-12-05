@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 12:30</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 16:58</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 12:30</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-05 16:58</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1412,6 +1412,9 @@ async function run(){
     const limitCands=stocks.filter(s=>s.changepercent>=detectLimitPct(s.name)*0.95).slice(0,24).map(s=>s.code);
     // 当日大涨候选：以「选股时刻」为起点 → 今日收盘仍有望大涨（盘中任意时刻可用）
     //   回测（15分钟线，T→收盘）：选股时涨幅 0.5%~7% 内越强越好（6~7% 命中21.3%）；pos<0.2（砸盘）与 P/VWAP<0.98（承接差）为负期望 → 硬剔。
+    // ★2026-12-05 9:26 竞价阶段开幅下界 0.5%→0：470日 p925→收盘，og 0~0.3% 档 +1.12%/胜56.5% 为全档最优；
+    //   原 0.5% 下界叠加「换手≥0.35%」后候选池近30日仅 1.2只/天、9天零票（12-02/03/04 连续空仓）。
+    const _auc26=sessMinsNow()<5;
     let trendShort=stocks.filter(s=>{const l=detectLimitPct(s.name);
       if(/ST/.test(s.name))return false;
       if(!isFinite(l)||l<=0)return false;                        // ★涨停价取不到 → fail-closed（原 chg>=NaN 恒 false，两道涨停闸静默失效）
@@ -1435,7 +1438,7 @@ async function run(){
       //   出票 425→407 天、命中 42.6%→43.2%、日均 +0.87%→+1.09%
       // ★2026-11-21 换手下限 0.25%→0.35%（D）：400日回测，换手<0.35% 档日均仅 +0.08%/胜 40.9%（亏钱票里占 38%，赚钱票只占 21%）
       if(_hs9<0.35)return false;                                 // 竞价换手 ≥0.35%
-      if(!(chg>=0.5&&chg<=7))return false;                       // 已涨 0.5%~7%（留出到收盘的空间）
+      if(!((_auc26?chg>=0:chg>=0.5)&&chg<=7))return false;       // 9:26 竞价允许平开起；盘中仍需已涨 0.5%~7%（留出到收盘空间）
       if(chg>=l*0.93)return false;                               // 接近/触及涨停不选
       if(hi&&stl&&(hi/stl-1)*100>=l*0.95-0.01)return false;      // 盘中曾触及涨停（炸板/一字）不选
       if(hi>lo&&pr&&(pr-lo)/(hi-lo)<0.2)return false;            // 分时位置<0.2=砸盘区
