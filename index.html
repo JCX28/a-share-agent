@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 00:56</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 12:30</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 00:56</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-05 12:30</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1166,7 +1166,7 @@ function buildGolden5(cands, klines, drops, n){
     const hasV=!!(au&&au.vAll!=null);
     const full=hasV&&au.dd!=null;
     if(hasV&&au.vAll<=2.5)return;                                  // 增强①：9:15→9:25 量能 >2.5×
-    if(full&&au.dd>=6)return;                                      // 增强②：尾盘跳水≥6pp 剔除
+    if(full&&au.dd>=4)return;                                      // 增强②：尾盘跳水≥4pp 剔除
     const deg=hasV?0:1;                                            // 数据缺失 → 排到有数据的票之后
     items.push({s:x.s,og:x.og,aucAmt:x.aucAmt,amtR:x.amtR,au,deg});
   });
