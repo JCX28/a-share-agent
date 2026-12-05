@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:29</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:39</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:29</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:39</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,8 @@
 
     <div class="card">
       <h3>AI 专家筛选</h3>
-      <div class="ctrl"><label>API Key</label><input type="password" id="aiKey" placeholder="sk-..." style="width:150px"></div>
+      <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
+      <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
         <select id="aiModel" style="width:150px">
           <option value="https://api.deepseek.com/chat/completions|deepseek-chat">DeepSeek</option>
@@ -1859,6 +1860,18 @@ async function aiTest(){
   const b=document.getElementById('btnAI'); if(!b)return;
   b.addEventListener('click',aiPick);
   const t=document.getElementById('btnAITest'); if(t)t.addEventListener('click',aiTest);
+  const pk=document.getElementById('btnPasteKey');
+  if(pk)pk.addEventListener('click',async()=>{
+    const out=document.getElementById('aiOut');
+    try{
+      const txt=await navigator.clipboard.readText();
+      if(!txt){out.className='status bad';out.textContent='剪贴板是空的，请先在 DeepSeek 页面复制 Key。';return;}
+      document.getElementById('aiKey').value=txt.trim();
+      out.className='status ok';out.textContent='已粘贴，长度 '+txt.trim().length+' 位，点「测试连接」验证。';
+    }catch(e){
+      out.className='status bad';out.textContent='读取剪贴板被拒绝（'+e.message+'），请长按输入框手动粘贴。';
+    }
+  });
   const k=document.getElementById('aiKey');
   try{ if(k)k.value=localStorage.getItem('ai_key_v1')||''; }catch(e){}
 })();
