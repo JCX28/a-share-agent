@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 16:59</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:01</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 16:59</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:01</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1438,7 +1438,7 @@ async function run(){
       //   出票 425→407 天、命中 42.6%→43.2%、日均 +0.87%→+1.09%
       // ★2026-11-21 换手下限 0.25%→0.35%（D）：400日回测，换手<0.35% 档日均仅 +0.08%/胜 40.9%（亏钱票里占 38%，赚钱票只占 21%）
       if(_hs9<0.35)return false;                                 // 竞价换手 ≥0.35%
-      if(!((_auc26?chg>=-0.7:chg>=0.5)&&chg<=7))return false;     // 9:26 竞价允许小低开(-0.7%)起；盘中仍需已涨 0.5%~7%
+      if(!((_auc26?chg>=-0.4:chg>=0.5)&&chg<=7))return false;     // 9:26 竞价允许小低开(-0.4%)起；盘中仍需已涨 0.5%~7%
       if(chg>=l*0.93)return false;                               // 接近/触及涨停不选
       if(hi&&stl&&(hi/stl-1)*100>=l*0.95-0.01)return false;      // 盘中曾触及涨停（炸板/一字）不选
       if(hi>lo&&pr&&(pr-lo)/(hi-lo)<0.2)return false;            // 分时位置<0.2=砸盘区
