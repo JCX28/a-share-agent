@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:28</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:29</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:28</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:29</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -139,6 +139,7 @@
           <option value="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions|qwen-plus">通义千问</option>
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
+      <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
       <div class="status" id="aiOut">选股完成后点这里，AI 会综合竞价、形态、板块、公告选出唯一 1 只。Key 只存在本机浏览器。</div>
     </div>
   </div>
@@ -1837,9 +1838,27 @@ async function aiPick(){
     out.className='status bad';out.textContent='调用失败：'+e.message+'（检查 Key、模型接口或网络/CORS）';
   }
 }
+async function aiTest(){
+  const out=document.getElementById('aiOut');
+  const key=(document.getElementById('aiKey').value||'').trim();
+  if(!key){out.className='status bad';out.textContent='请先填写 API Key。';return;}
+  const sel=(document.getElementById('aiModel').value||'').split('|');
+  out.className='status'; out.textContent='正在测试 '+(sel[1]||'')+' …';
+  const t0=Date.now();
+  try{
+    const r=await fetch(sel[0],{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:sel[1],max_tokens:5,messages:[{role:'user',content:'ping'}]})});
+    if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,180));}
+    out.className='status ok';
+    out.innerHTML='✓ 连接正常（'+(sel[1]||'')+'），Key 可用，耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒。';
+  }catch(e){
+    out.className='status bad'; out.textContent='✗ '+e.message;
+  }
+}
 (function(){
   const b=document.getElementById('btnAI'); if(!b)return;
   b.addEventListener('click',aiPick);
+  const t=document.getElementById('btnAITest'); if(t)t.addEventListener('click',aiTest);
   const k=document.getElementById('aiKey');
   try{ if(k)k.value=localStorage.getItem('ai_key_v1')||''; }catch(e){}
 })();
