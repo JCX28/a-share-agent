@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:42</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:45</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:42</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:45</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -256,7 +256,7 @@ const SINA_BASE='https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v
 // 新浪返回纯 JSON 且带 CORS（Access-Control-Allow-Origin:*），用 fetch 解析
 async function fetchSinaAll(){
   const pages=[];
-  const res=await poolRange(1, 72, 8, async(pg)=>{
+  const res=await poolRange(1, 72, 12, async(pg)=>{
     try{const r=await fetchJson(`${SINA_BASE}?page=${pg}&num=100&sort=changepercent&asc=0&node=hs_a&symbol=&_s_r_a=p${pg}`);return Array.isArray(r)?r:false;}
     catch(e){return false;}
   });
@@ -431,7 +431,7 @@ async function refillAucVAll(codes, out){
 }
 async function fetchKlines(codes, n=12){ // 日K：{d,o,c,h,l,v}，升序(旧→新)。有网关走新浪JSON接口，否则走JSONP（窄带兜底，量单位=股，量比不受影响）
   const out={};
-  await poolRange(0, Math.max(0,codes.length-1), 7, async(i)=>{
+  await poolRange(0, Math.max(0,codes.length-1), 12, async(i)=>{
     const c=codes[i]; const ssym=mt(c)+c;
     try{
       let j=[];
@@ -1543,7 +1543,10 @@ async function run(){
     const _indCodes=Array.from(new Set([...trendShort,...auctionCands,...intraShort,...fbShort].map(s=>s.code)
       .concat(ztPool.filter(z=>isMainBoard(z.c)).map(z=>z.c))
       .concat(prevPool.filter(z=>isMainBoard(z.c)).map(z=>z.c))));
-    const indMap=await fetchIndustry(_indCodes);
+    // ★2026-12-05：行业归属与 K 线互不依赖，改并行（原串行，手机端白等 10~40 秒）
+    const kNeed=Array.from(new Set([...limitCands,...trendCands,...auctionCands.map(s=>s.code),...intraShort.map(s=>s.code),...fbShort.map(s=>s.code)]));
+    const [_indRes,_klRes]=await Promise.all([fetchIndustry(_indCodes), fetchKlines(kNeed,26)]);
+    const indMap=_indRes;
     const _indN=Object.keys(indMap).length;
     if(_indN)src.push('<li><span class="ok">✓</span> 行业归属 <b>'+_indN+'</b> 只（题材新鲜度口径）</li>');
     else src.push('<li><span class="bad">⚠</span> 行业归属接口受限，题材新鲜度降级为"未识别"</li>');
@@ -1559,8 +1562,7 @@ async function run(){
       s._sec=tt.sec; s._themeSc=tt.sc; s._themeTag=tt.tag; s._themeCls=tt.cls;
       if(!s.hybk&&tt.sec)s.hybk=tt.sec;
     });
-    const kNeed=Array.from(new Set([...limitCands,...trendCands,...auctionCands.map(s=>s.code),...intraShort.map(s=>s.code),...fbShort.map(s=>s.code)]));
-    const klines=await fetchKlines(kNeed,26);             // ★26 根：覆盖 20 日位置/连板回溯/昨日上影，黄金5分钟直接复用
+    const klines=_klRes;                                   // ★26 根：覆盖 20 日位置/连板回溯/昨日上影，黄金5分钟直接复用
     // ★修复K线结构：fetchKlines返回原始{day,open,...}数组，但下方build/渲染/snapRecord读的是ma5/ma10/chg5/vr/yestChg等指标对象，
     //   此前直接传raw导致这些因子恒为undefined(竞价chg5门槛/量比/均线/昨日涨停全部失效)。这里统一转成klineMetrics结果。
     for(const _c in klines){ klines[_c]=klineMetrics(klines[_c]); }
