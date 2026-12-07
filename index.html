@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-07 11:09</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-07 11:24</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-07 11:09</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-07 11:24</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1160,8 +1160,10 @@ function g5BaseList(cands){
     if(!isMainBoard(s.code)||/ST/i.test(s.name))return;
     if(!(+s.open&&+s.settlement))return;
     const pre=s._fbPre||null;
-    const og=pre?pre.og:((+s.open/+s.settlement-1)*100);
-    if(!isFinite(og)||!(og>=0&&og<2.7))return;
+    // ★2026-12-07 修复：不再用锁定的 pre.og（9:15 未撮合时 open=0 会算出 0，把低开票放进池）；
+    //   开幅一律用实时 open/昨收重算（开盘后两者固定不变，盘中口径与 9:26 完全一致）
+    const og=((+s.open&&+s.settlement)?((+s.open/+s.settlement-1)*100):null);
+    if(og==null||!isFinite(og)||!(og>=0&&og<2.7))return;
     const fmc=(+s.nmc||0)/1e4;
     if(!(fmc>0&&fmc<=320))return;
     const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0));
@@ -1487,7 +1489,7 @@ async function run(){
     const _aucPool=auctionCands.slice();
     // ★分带截取，避免各带互相挤占名额：首选带(3.7~5.7%)按竞价换手取Top40（与旧口径完全一致）、
     //   高开带(5.7~7.7%)取Top15、L1温和高开带(2.4~3.7%)取Top15
-    const _ogOf=s=>((+s.open&&+s.settlement)?((+s.open/+s.settlement-1)*100):0);
+    const _ogOf=s=>((+s.open&&+s.settlement)?((+s.open/+s.settlement-1)*100):null);
     const _lowB=auctionCands.filter(s=>_ogOf(s)>=3.7&&_ogOf(s)<=5.7).sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,40);
     const _hiB=auctionCands.filter(s=>_ogOf(s)>5.7).sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,15);
     const _warmB=auctionCands.filter(s=>_ogOf(s)<3.7).sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,15);
