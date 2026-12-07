@@ -130,7 +130,7 @@ def main():
     now = datetime.datetime.now(CST)
     today = now.date()
     yest = today - datetime.timedelta(days=1)
-    start = datetime.datetime(yest.year, yest.month, yest.day, tzinfo=CST).timestamp() * 1000
+    start = datetime.datetime(yest.year, yest.month, yest.day, 14, 0, tzinfo=CST).timestamp() * 1000
     end = datetime.datetime(today.year, today.month, today.day, 8, 30, tzinfo=CST).timestamp() * 1000
 
     raw = fetch(yest.strftime('%Y-%m-%d')) + fetch(today.strftime('%Y-%m-%d'))
@@ -175,34 +175,54 @@ def main():
         ranked.append((g['max'] + 4 * min(g['n'], 5) + bonus, th, g))
     ranked.sort(reverse=True, key=lambda x: x[0])
 
-    picks, used = [], set()
-    for tscore, th, g in ranked:
-        kws, con, ind, stocks = THEMES[th]
-        if g['best_type'] == '公司':
-            titles = [e['title'] for e in g['events']]
-            if not any(nm in t for t in titles for _, nm in stocks):
-                continue  # 公司消息无法映射到本主题代表股 → 不推荐
-        for code, name in stocks:
-            if code in used:
+    picks, used, picked = [], set(), set()
+    for phase in (0, 1):
+        limit = 3 if phase == 0 else 2
+        for tscore, th, g in ranked:
+            if len(picks) >= limit:
+                break
+            if th in picked:
                 continue
+            kws, con, ind, stocks = THEMES[th]
+            if not stocks:
+                continue
+            target, indirect = None, False
+            if g['best_type'] == '公司':
+                titles = [e['title'] for e in g['events']]
+                for t in titles:
+                    for code, name in stocks:
+                        if name in t:
+                            target = (code, name)
+                            break
+                    if target:
+                        break
+                if not target:
+                    if phase == 0:
+                        continue  # 第一轮只做能精确映射的公司消息
+                    target, indirect = stocks[0], True  # 不足2只时用主题龙头间接补位
+            else:
+                target = stocks[0]
+            if not target or target[0] in used:
+                continue
+            code, name = target
             ev = sorted(g['events'], key=lambda x: -x['strength'])[:2]
-            reason = '%s类催化（%d条消息）：%s' % (g['best_type'], g['n'], ev[0]['title'][:60])
+            prefix = '主题龙头（间接）：' if indirect else ''
+            reason = prefix + '%s类催化（%d条消息）：%s' % (g['best_type'], g['n'], ev[0]['title'][:60])
             picks.append({
                 'code': code, 'name': name, 'theme': th, 'type': g['best_type'],
                 'level': ev[0]['level'], 'strength': int(round(g['max'])),
-                'score': round(tscore, 1),
+                'score': round(tscore, 1), 'indirect': indirect,
                 'reason': reason,
                 'events': ['[%s] %s' % (e['time'], e['title'][:70]) for e in ev],
             })
             used.add(code)
-            break
-        if len(picks) >= 3:
-            break
+            picked.add(th)
+    picks = picks[:3]
 
     out = {
         'date': today.strftime('%Y-%m-%d'),
         'generated_at': now.strftime('%Y-%m-%d %H:%M'),
-        'window': '%s 00:00 ~ %s 08:30' % (yest.strftime('%m-%d'), today.strftime('%m-%d')),
+        'window': '%s 14:00 ~ %s 08:30' % (yest.strftime('%m-%d'), today.strftime('%m-%d')),
         'cutoff': '08:30',
         'picks': picks,
         'themes': [{'theme': th, 'score': round(ts, 1), 'n': g['n'], 'type': g['best_type']}
