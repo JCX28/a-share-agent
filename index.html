@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-05 17:45</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-07 10:58</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-05 17:45</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-07 10:58</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -118,6 +118,7 @@
         </select></div>
       <button class="hbtn run" id="btnRun2" style="width:100%;margin-top:8px">执行实时选股</button>
       <button class="hbtn run" id="btnPickLog" style="width:100%;margin-top:8px">记录选股</button>
+      <button class="hbtn" id="btnClearLock" style="width:100%;margin-top:8px">清除当日竞价缓存</button>
       <div class="status" id="status">就绪。</div>
       <div class="bar" id="bar" style="display:none"><i></i></div>
     </div>
@@ -1522,7 +1523,7 @@ async function run(){
       // ★2026-12-02 锁定只允许发生在竞价窗口（≤9:29:30）：9:30 之后 turnoverratio 已是盘中累计换手，
       //   若此时锁定，第④关「竞价换手>0.25%」全天失效（盘中换手远大于竞价换手）。
       const _nd=new Date(), _hmNow=_nd.getHours()*100+_nd.getMinutes()+_nd.getSeconds()/60;
-      if(_hmNow<=929.5&&fbShort.length){                    // 竞价窗口内：锁定名单+竞价口径
+      if(_hmNow>=925&&_hmNow<=929.5&&fbShort.length){       // ★只在 9:25 撮合之后锁定；9:25 前 open 是虚拟价/假单，锁定会污染全天
         fbLockSet(fbShort.map(s=>({code:s.code,og:_ogOf(s),amtR:_aucAmtR(s),aucAmt:_aucAmtR(s)*((+s.nmc||0)/1e4)*100})));
       }else{
         _fbLive=true;
@@ -1867,6 +1868,11 @@ async function aiTest(){
   const b=document.getElementById('btnAI'); if(!b)return;
   b.addEventListener('click',aiPick);
   const t=document.getElementById('btnAITest'); if(t)t.addEventListener('click',aiTest);
+  const cl=document.getElementById('btnClearLock');
+  if(cl)cl.addEventListener('click',()=>{
+    try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('fb926')===0)localStorage.removeItem(k);}}catch(e){}
+    setStatus('已清除当日竞价缓存，请重新执行选股（建议 9:26 之后再跑）','');
+  });
   const pk=document.getElementById('btnPasteKey');
   if(pk)pk.addEventListener('click',async()=>{
     const out=document.getElementById('aiOut');
