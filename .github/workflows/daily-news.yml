@@ -1,0 +1,33 @@
+name: daily-news-pick
+on:
+  schedule:
+    - cron: '35 0 * * 1-5'   # 08:35 Asia/Shanghai
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily-news-pick
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate news pick
+        env:
+          QINGHONG_KEY: ${{ secrets.QINGHONG_KEY }}
+        run: python daily_news.py
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news_pick.json
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "chore: daily news pick $(date -u +%F)"
+            git push
+          fi
