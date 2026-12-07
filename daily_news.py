@@ -130,7 +130,8 @@ def main():
     now = datetime.datetime.now(CST)
     today = now.date()
     yest = today - datetime.timedelta(days=1)
-    start = datetime.datetime(yest.year, yest.month, yest.day, 14, 0, tzinfo=CST).timestamp() * 1000
+    sh = 0 if today.weekday() == 0 else 14  # 周一取周日 00:00（覆盖周末），其余取昨日 14:00
+    start = datetime.datetime(yest.year, yest.month, yest.day, sh, 0, tzinfo=CST).timestamp() * 1000
     end = datetime.datetime(today.year, today.month, today.day, 8, 30, tzinfo=CST).timestamp() * 1000
 
     raw = fetch(yest.strftime('%Y-%m-%d')) + fetch(today.strftime('%Y-%m-%d'))
@@ -222,7 +223,7 @@ def main():
     out = {
         'date': today.strftime('%Y-%m-%d'),
         'generated_at': now.strftime('%Y-%m-%d %H:%M'),
-        'window': '%s 14:00 ~ %s 08:30' % (yest.strftime('%m-%d'), today.strftime('%m-%d')),
+        'window': '%s %02d:00 ~ %s 08:30' % (yest.strftime('%m-%d'), sh, today.strftime('%m-%d')),
         'cutoff': '08:30',
         'picks': picks,
         'themes': [{'theme': th, 'score': round(ts, 1), 'n': g['n'], 'type': g['best_type']}
