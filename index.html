@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-07 17:14</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-07 17:15</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-07 17:14</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-07 17:15</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -151,7 +151,7 @@
     <div class="group" id="gNews">
       <div class="ghead"><span style="color:#0e9f6e;font-weight:700">消息催化 · 早盘 2-3 只</span><span class="tagc" id="cNews">0 / 3</span><span class="tagc" id="newsTime" style="display:none"></span><button class="hbtn" style="padding:2px 8px;font-size:11px;margin-left:auto" onclick="loadNewsPicks()">刷新</button></div>
       <div class="picks" id="pNews"><div class="empty">加载中…</div></div>
-      <div class="note">数据源：财联社 + 金十（付费接口），窗口「<b>昨天 14:00 ~ 今天 08:30</b>」。按主题聚合，优先「价格 &gt; 政策 &gt; 公司」催化强度最高的主题及其龙头，最多 3 只。<b>9:00 左右打开即可查看</b>；8:30 后由 GitHub Actions 自动生成，未更新时会标注并显示上一版。⚠ 消息面仅作排序/避雷参考，历史回测无稳定 alpha，非投资建议。</div>
+      <div class="note">数据源：财联社 + 金十（付费接口）。窗口：<b>周一「周日 00:00 ~ 周一 08:30」</b>，<b>其余「昨日 14:00 ~ 今日 08:30」</b>。按主题聚合，优先「价格 &gt; 政策 &gt; 公司」催化强度最高的主题及其龙头，最多 3 只；公司消息无法精确映射时用主题龙头间接补位并标注。<b>9:00 左右打开即可查看</b>；8:30 后由 GitHub Actions 自动生成，未更新时会标注并显示上一版。⚠ 消息面仅作排序/避雷参考，历史回测无稳定 alpha，非投资建议。</div>
     </div>
     <div class="card" id="loading"><div>正在拉取实时行情、计算指标、执行选股…</div><div class="bar" style="margin-top:8px"><i></i></div></div>
     <div class="group" id="gAuction">
