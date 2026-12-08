@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:54</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:57</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:54</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:57</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208i</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208j</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1853,7 +1853,7 @@ async function aiPick(){
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
     const order=list.slice();
     for(let _i=order.length-1;_i>0;_i--){const _j=Math.floor(Math.random()*(_i+1));const _t=order[_i];order[_i]=order[_j];order[_j]=_t;}
-    prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n【重要】候选顺序已随机打乱，禁止因为排在第一就选它；请对每一只给出 1-100 分（3 只必须是不同分数），再按分数从高到低排序。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"rank":["代码1","代码2","代码3"],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
+    prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，评估它们今日9:25买入、持有到收盘的上涨概率。避免明显透支、前日涨停后遗症、公告利空。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（3 只分数必须不同、不允许并列），分数代表你看好它的程度。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[{"code":"6位代码","score":85},{"code":"6位代码","score":70},{"code":"6位代码","score":60}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
   }catch(e2){
     out.className='status bad';
     out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
@@ -1878,15 +1878,20 @@ async function aiPick(){
     const mm=txt.match(/\{[\s\S]*\}/); let obj=null;
     if(mm){try{obj=JSON.parse(mm[0]);}catch(e){}}
     if(!obj){out.className='status';out.innerHTML='AI 返回：<br>'+String(txt).slice(0,600);return;}
-    let pickCode=String((obj.rank&&obj.rank[0])||obj.code||'').replace(/\D/g,'');
-    if(pickCode)pickCode=pickCode.padStart(6,'0');
+    let scores=(obj.scores||[]).filter(s=>s&&s.code).map(s=>({code:String(s.code).replace(/\D/g,'').padStart(6,'0'),score:Number(s.score)||0}));
+    scores=scores.filter(s=>list.some(e=>e.p.code===s.code));
+    scores.sort((a,b)=>b.score-a.score);
+    let pickCode=scores.length?scores[0].code:String((obj.rank&&obj.rank[0])||obj.code||'').replace(/\D/g,'');
+    if(pickCode&&pickCode.length<6)pickCode=pickCode.padStart(6,'0');
     let hit=list.find(e=>e.p.code===pickCode);
     if(!hit&&obj.name)hit=list.find(e=>(e.p.name||'').trim()===String(obj.name).trim());
     const nm=hit?(hit.p.name||''):(obj.name||'');
+    const scoreTxt=scores.map(s=>{const e=list.find(x=>x.p.code===s.code);return (e?e.p.name:s.code)+' '+s.score;}).join(' / ');
     out.className='status';
     out.innerHTML='<b style="color:var(--red)">AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）</b>'+
       (usedFree?' <span style="color:#6b7280">· 免费通道</span>':'')+
       (hit?(' · 所属组 '+hit.grps.join('+')+(hit.p.settlement&&+hit.p.open?(' · 开幅 '+((+hit.p.open/hit.p.settlement-1)*100).toFixed(2)+'%'):'')):'')+
+      (scoreTxt?'<br><span style="color:#6b7280">评分：'+scoreTxt+'</span>':'')+
       '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
     aiToast('AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）');
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
