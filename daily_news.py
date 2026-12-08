@@ -129,6 +129,14 @@ def main():
         sys.exit(2)
     now = datetime.datetime.now(CST)
     today = now.date()
+    if not os.environ.get('FORCE'):
+        try:
+            old = json.load(open(OUT, encoding='utf-8'))
+            if old.get('date') == today.strftime('%Y-%m-%d') and str(old.get('generated_at', ''))[11:16] >= '08:30':
+                print('今日已生成（%s），跳过' % old.get('generated_at'))
+                return
+        except Exception:
+            pass
     yest = today - datetime.timedelta(days=1)
     sh = 0 if today.weekday() == 0 else 14  # 周一取周日 00:00（覆盖周末），其余取昨日 14:00
     start = datetime.datetime(yest.year, yest.month, yest.day, sh, 0, tzinfo=CST).timestamp() * 1000
