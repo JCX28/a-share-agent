@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 10:24</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 10:27</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 10:24</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 10:27</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1808,6 +1808,12 @@ async function fetchAnn(code){
     return ((j.data&&j.data.list)||[]).map(x=>({d:(x.notice_date||'').slice(5,10),t:(x.title||'').trim()}));
   }catch(e){return[];}
 }
+async function fetchAI(url,opt,ms){
+  const c=(typeof AbortController!=='undefined')?new AbortController():null;
+  const timer=setTimeout(()=>{try{if(c)c.abort();}catch(e){}},ms);
+  try{ return await fetch(url,Object.assign({},opt,c?{signal:c.signal}:{})); }
+  finally{ clearTimeout(timer); }
+}
 async function aiPick(){
   const out=document.getElementById('aiOut');
   const key=(document.getElementById('aiKey').value||'').trim();
@@ -1837,7 +1843,7 @@ async function aiPick(){
   const sel=(document.getElementById('aiModel').value||'').split('|');
   const url=sel[0], model=sel[1]||'deepseek-chat';
   try{
-    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:0.3,messages:[{role:'user',content:prompt}]})});
+    const r=await fetchAI(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:0.3,messages:[{role:'user',content:prompt}]})},30000);
     if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,120));
     const j=await r.json();
     const txt=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
@@ -1854,9 +1860,11 @@ async function aiPick(){
   }catch(e){
     const m=String(e&&e.message||e);
     out.className='status bad';
-    out.textContent=/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
-      ? '调用失败：浏览器跨域被拦截（CORS）。DeepSeek / 通义官方接口不支持网页直连，请切换到「硅基流动」或「Kimi」，或自建代理。'
-      : '调用失败：'+m;
+    out.textContent=/abort/i.test(m)
+      ? '调用失败：30 秒内没有响应（网络到该服务商不通，或请求被拦截）。'
+      : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
+        ? '调用失败：浏览器跨域被拦截（CORS）。DeepSeek / 通义官方接口不支持网页直连，请切换到「硅基流动」或「Kimi」，或自建代理。'
+        : '调用失败：'+m);
   }
 }
 async function aiTest(){
@@ -1864,20 +1872,22 @@ async function aiTest(){
   const key=(document.getElementById('aiKey').value||'').trim();
   if(!key){out.className='status bad';out.textContent='请先填写 API Key。';return;}
   const sel=(document.getElementById('aiModel').value||'').split('|');
-  out.className='status'; out.textContent='正在测试 '+(sel[1]||'')+' …';
+  out.className='status'; out.textContent='正在测试 '+(sel[1]||'')+'（最多 20 秒）…';
   const t0=Date.now();
   try{
-    const r=await fetch(sel[0],{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-      body:JSON.stringify({model:sel[1],max_tokens:5,messages:[{role:'user',content:'ping'}]})});
+    const r=await fetchAI(sel[0],{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model:sel[1],max_tokens:5,messages:[{role:'user',content:'ping'}]})},20000);
     if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,180));}
     out.className='status ok';
     out.innerHTML='✓ 连接正常（'+(sel[1]||'')+'），Key 可用，耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒。';
   }catch(e){
     const m=String(e&&e.message||e);
     out.className='status bad';
-    out.textContent=/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
-      ? '✗ 浏览器跨域被拦截（CORS）：该服务商不允许网页直连，请换「硅基流动 / Kimi」或自建代理。'
-      : '✗ '+m;
+    out.textContent=/abort/i.test(m)
+      ? '✗ 20 秒超时：网络到该服务商不通（换网络或用 Kimi/硅基流动重试）。'
+      : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
+        ? '✗ 浏览器跨域被拦截（CORS）：该服务商不允许网页直连，请换「硅基流动 / Kimi」或自建代理。'
+        : '✗ '+m);
   }
 }
 (function(){
