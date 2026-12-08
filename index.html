@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 13:56</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:38</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 13:56</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:38</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -109,7 +109,7 @@
   <div class="col">
     <div class="card">
       <h3>参数设置</h3>
-      <div class="ctrl"><label>当日大涨潜力数（最多）</label><input type="number" id="nTrend" value="2" min="1" max="6"></div>
+      <div class="ctrl"><label>当日大涨潜力数（最多）</label><input type="number" id="nTrend" value="1" min="1" max="6"></div>
       <div class="ctrl"><label>T+1选股数（最多）</label><input type="number" id="nIntra" value="2" min="1" max="6"></div>
       <div class="ctrl"><label>自动刷新（分）</label>
         <select id="auto">
@@ -136,23 +136,18 @@
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
         <select id="aiModel" style="width:200px">
-          <option value="https://text.pollinations.ai/openai|openai">免费体验·无需 Key（默认）</option>
-          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（需 Key）</option>
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（默认）</option>
+          <option value="https://text.pollinations.ai/openai|openai">免费体验·无需 Key（备选）</option>
           <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi（需 Key）</option>
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">只在「黄金5分钟」选出的 3 只里挑 1 只。默认「免费体验」无需 Key；自身 Key 只存本机浏览器。</div>
+      <div class="status" id="aiOut">只在「黄金5分钟」选出的 3 只里挑 1 只。默认硅基流动（需填 Key）；Key 只存本机浏览器。</div>
     </div>
   </div>
 
   <!-- 右栏 -->
   <div class="col">
-    <div class="group" id="gNews">
-      <div class="ghead"><span style="color:#0e9f6e;font-weight:700">消息催化 · 早盘 2-3 只</span><span class="tagc" id="cNews">0 / 3</span><span class="tagc" id="newsTime" style="display:none"></span><button class="hbtn" style="padding:2px 8px;font-size:11px;margin-left:auto" onclick="loadNewsPicks()">刷新</button></div>
-      <div class="picks" id="pNews"><div class="empty">加载中…</div></div>
-      <div class="note">数据源：财联社 + 金十（付费接口）。窗口：<b>周一「周日 00:00 ~ 周一 08:30」</b>，<b>其余「昨日 14:00 ~ 今日 08:30」</b>。按主题聚合，优先「价格 &gt; 政策 &gt; 公司」催化强度最高的主题及其龙头，最多 3 只；公司消息无法精确映射时用主题龙头间接补位并标注。<b>9:00 左右打开即可查看</b>；8:30 后由 GitHub Actions 自动生成，未更新时会标注并显示上一版。⚠ 消息面仅作排序/避雷参考，历史回测无稳定 alpha，非投资建议。</div>
-    </div>
     <div class="card" id="loading"><div>正在拉取实时行情、计算指标、执行选股…</div><div class="bar" style="margin-top:8px"><i></i></div></div>
     <div class="group" id="gAuction">
       <div class="ghead"><span class="t-orange">竞价 · 强势确认（盘中剔除炸板）</span><span class="tagc orange" id="cAuction">0 / 2</span></div>
@@ -160,7 +155,7 @@
       <div class="note">竞价尾盘校验：9:20 后最高虚拟撮合价 → 9:25 成交价，回落<b>≥5pp</b> 视为假高开（抢筹已撤/大单出货），<b>选票前</b>直接从候选池剔除；首选档因此变空时，用剩余池继续走备选。<br><b>昨日弱板</b>：昨日<b>开板≥3次</b>的票直接剔除（反复炸板的弱板，次日高开多为兑现）。<br><b>竞价承接</b>：常规日 <b>竞价换手 &lt;1.03%</b> 直接剔除；<b>深度缩量日不设承接门槛</b>（仅保留 0.25% 最低活跃度，106 日扫描：深度日门槛 0→+0.63%、0.55→+0.43%、1.03→+0.22%，越低越好）。<br><b>市场量能分档</b>（昨两市成交额/60日中位，9:26 可知）：仅<b>深度缩量（&lt;0.85）</b>时加严——竞价额须≥3000万，其余仅展示。<br><b>大额低开</b>：<b>竞价额 &gt;20000 万（2亿）且开盘涨幅 &lt;4.7%</b> 同时成立才剔除（大额却被压在低位开盘＝卖单出货）。<br><b>流通市值全档 35~110 亿</b>（本地 498 天对照：不限 +0.02%、30亿 +0.10%、35亿 <b>+0.45%</b>、40亿 +0.23%、45亿 +0.22%）。<br><b>连板上限</b>：昨日<b>5 板及以上一律剔除</b>（首选/备选同规则）。本地 498 天：5板+ 共 20 笔、均 -0.77%，其中最早 90 天 10 笔均 -3.68%（最差 -14.2%）—— 加上限后前90/后400 超额由 -0.10%/+0.81% 收敛为 <b>+0.79%/+0.74%</b>，全样本日均 +0.68%→<b>+0.81%</b>、崩5 16.8%→15.7%。</div>
     </div>
     <div class="group" id="gTrend">
-      <div class="ghead"><span class="t-blue">当日大涨 · 强势拉升（非涨停）</span><span class="tagc blue" id="cTrend">0 / 2</span><span class="tagc orange" id="sentiTrend" style="display:none"></span></div>
+      <div class="ghead"><span class="t-blue">当日大涨 · 强势拉升（非涨停）</span><span class="tagc blue" id="cTrend">0 / 1</span><span class="tagc orange" id="sentiTrend" style="display:none"></span></div>
       <div class="picks" id="pTrend"><div class="empty">等待运行</div></div>
       <div class="note">口径：选股时涨幅 0.5%~7%、未涨停，目标「此刻 → 收盘」仍明显上涨。剔除分时位置&lt;20%、现价/均价&lt;0.98、炸板票。排序 = 涨幅 + 分时位置 + 现价/均价 + 时间归一量比 + 昨日强弱，叠加<b>题材新鲜度</b>与<b>分时强度</b>。<b>9:26 竞价口径</b>：高开 0.5%~1.2%、竞价换手 <b>≥0.35%</b>、竞价额 ≥500万、不设市值上限（400 日：加 ≤300亿 反而 -0.07pp）、昨日跌幅 &gt;0.7% 剔除、连板≥4 剔除、<b>2 连板需「竞价换手 0.5~1.0% + 竞价量能≥4× + 大盘量能&lt;1.15」才保留</b>，按竞价额取 1 只；<b>大盘放量日（量能比≥1.15）本组空仓</b>（400 日：放量日 +0.12%/胜 46%、深度缩量日 +1.69%/胜 61%）；其中<b>昨日涨停但今日竞价额不足昨日成交额 3%</b>（昨放量、今无人承接）的排到最后。</div>
       <details class="dtl"><summary>回测依据</summary><div>主板×66日×15分钟，T时刻买入→收盘：全样本再涨≥2% 命中 9.7%，4~7% 组 17%~21%（6~7% 最高）。剔除分时位置&lt;20%（均值 -0.44%）、现价/均价&lt;0.98（-0.47%）、触板后炸板。模拟每日取 2 只：≥2% 命中 22%，平均收盘涨幅 5.56%（基准 2.43%）。</div></details>
@@ -1401,7 +1396,7 @@ let __intraLock={ts:0,codes:[]}; // 盘中选股冻结：选中的票在冷却�
 async function run(){
   running(true);
   setStatus('正在连接数据源…','');
-  const nTrend=Math.min(6,Math.max(1,+$('#nTrend').value||2));
+  const nTrend=Math.min(6,Math.max(1,+$('#nTrend').value||1));
   const nIntra=Math.min(6,Math.max(1,+$('#nIntra').value||2));
   const src=[];
   let meta={};
@@ -1957,7 +1952,7 @@ async function aiTest(){
 function guideText(){
   return `<div style="font-size:12.5px;line-height:1.9;color:#374151">
     <p><b>选股范围：</b>严格 A股<b>主板</b>（600/601/603/605 沪主板，000/001/002 深主板），<b>已排除</b> 科创板(688/689)、创业板(300/301)、北交所(8xx/4xx/92x)。涨停识别按主板涨跌幅限制（ST=5%、普通=10%）。</p>
-    <p><b>构成：</b>本次选股 = <b>${$('#nTrend').value||2}只当日大涨</b>（选股时刻→收盘仍有望大涨，非涨停）+ <b>竞价强势</b>（首选=首板档/二连板档/高位连板档/高置信档任一命中，取综合分最高者；备选=仅在首选空仓日按 L1温和高开承接档（2.4%~3.7%）→ 缩量二板档 → b1/b2 → A高开有板档 → C大额低位档 → D二板量比档 → H1/H2/H3 高开承接档（5.7%~7.7%） 十层依次命中其一，都不中则当日空仓） + <b>${$('#nIntra').value||2}只T+1选股大涨</b>（平开低吸+5日强势，剔除昨日涨停）+ <b>3只黄金5分钟（竞价放量）</b>（竞价0%~8% + 竞价换手&gt;0.25% + 9:15→9:25 量能&gt;2.5× + 竞价额≥300万 + 流通≤320亿 + 尾盘跳水&lt;6pp，按竞价涨幅升序；177 日无前视 310只/152天 均 +0.79%、涨≥1.5% 40.6%、崩盘 20.6%）。</p>
+    <p><b>构成：</b>本次选股 = <b>${$('#nTrend').value||1}只当日大涨</b>（选股时刻→收盘仍有望大涨，非涨停）+ <b>竞价强势</b>（首选=首板档/二连板档/高位连板档/高置信档任一命中，取综合分最高者；备选=仅在首选空仓日按 L1温和高开承接档（2.4%~3.7%）→ 缩量二板档 → b1/b2 → A高开有板档 → C大额低位档 → D二板量比档 → H1/H2/H3 高开承接档（5.7%~7.7%） 十层依次命中其一，都不中则当日空仓） + <b>${$('#nIntra').value||2}只T+1选股大涨</b>（平开低吸+5日强势，剔除昨日涨停）+ <b>3只黄金5分钟（竞价放量）</b>（竞价0%~8% + 竞价换手&gt;0.25% + 9:15→9:25 量能&gt;2.5× + 竞价额≥300万 + 流通≤320亿 + 尾盘跳水&lt;6pp，按竞价涨幅升序；177 日无前视 310只/152天 均 +0.79%、涨≥1.5% 40.6%、崩盘 20.6%）。</p>
     <p><b>基础上游法则（本教程/指南）：</b></p>
     <ul style="margin-left:18px;list-style:disc">
       <li>专注<b>涨停→连板→板块龙头</b>：买板块大哥、用连板高度定龙头（课程09/13）。</li>
@@ -2301,45 +2296,6 @@ snapHeartbeat();
 run();
 initReconcile(); // 闭环雏形：打开页面即对账历史快照、更新胜率统计
 
-/* ================== 消息催化（早盘 2-3 只，读取 data/news_pick.json） ================== */
-async function loadNewsPicks(){
-  const box=document.querySelector('#pNews'), tag=document.querySelector('#cNews'), when=document.querySelector('#newsTime');
-  if(!box) return;
-  try{
-    const r=await fetch('data/news_pick.json?t='+Date.now(), {cache:'no-store'});
-    if(!r.ok) throw new Error('no file');
-    const j=await r.json();
-    const picks=Array.isArray(j.picks)?j.picks:[];
-    tag.textContent=picks.length+' / 3';
-    if(when){ when.style.display=''; when.textContent=j.generated_at||j.date||''; }
-    const color={'价格':'#dc2626','政策':'#2563eb','公司':'#7c3aed','利空':'#991b1b'};
-    if(!picks.length){
-      box.innerHTML='<div class="empty">今日消息面无有效催化，空仓等待（属正常）。</div>';
-    }else{
-      box.innerHTML=picks.map(function(p){
-        const evs=(p.events||[]).slice(0,2).map(function(e){
-          return '<div style="margin-top:4px;font-size:11px;color:var(--muted);line-height:1.45">· '+e+'</div>';
-        }).join('');
-        return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
-          +'<div><b style="font-size:15px">'+p.name+'</b> <span style="color:var(--muted);font-size:12px">'+p.code+'</span></div>'
-          +'<span style="background:#ecfdf5;color:#0e9f6e;border-radius:999px;padding:2px 8px;font-size:11px;white-space:nowrap">强度 '+p.strength+'</span>'
-          +'</div>'
-          +'<div style="margin-top:4px;font-size:12px;color:#334155"><b style="color:'+(color[p.type]||'#334155')+'">'+p.type+'</b> · '+p.theme+' · '+p.level+(p.indirect?' · <span style="color:#b45309">间接映射</span>':'')+'</div>'
-          +'<div style="margin-top:6px;font-size:12px;line-height:1.5;color:#0f172a">'+p.reason+'</div>'+evs
-          +'</div>';
-      }).join('');
-    }
-    const today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
-    if(j.date!==today && when){
-      when.style.display=''; when.style.color='#b45309';
-      when.textContent='⚠ 最新为 '+(j.generated_at||j.date)+'，今日未自动更新';
-    }
-  }catch(e){
-    box.innerHTML='<div class="empty">未找到 <b>data/news_pick.json</b>。需在 8:30 后运行 <b>daily_news.py</b> 生成（线上由 GitHub Actions 自动跑）。</div>';
-  }
-}
-loadNewsPicks();
 </script>
 </body>
 </html>
