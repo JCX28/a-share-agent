@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:38</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:42</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:38</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:42</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208f</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208g</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1848,7 +1848,9 @@ async function aiPick(){
       return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜5日${f(km&&km.chg5Y,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
     };
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
-    prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n${env}\n【候选】\n`+list.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"code":"6位代码","name":"名称","reason":"不超过80字，说明为什么选它、放弃了谁"}`;
+    const order=list.slice();
+    for(let _i=order.length-1;_i>0;_i--){const _j=Math.floor(Math.random()*(_i+1));const _t=order[_i];order[_i]=order[_j];order[_j]=_t;}
+    prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n【重要】候选顺序已随机打乱，禁止因为排在第一就选它；请对每一只给出 1-100 分（3 只必须是不同分数），再按分数从高到低排序。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"rank":["代码1","代码2","代码3"],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
   }catch(e2){
     out.className='status bad';
     out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
@@ -1873,13 +1875,17 @@ async function aiPick(){
     const mm=txt.match(/\{[\s\S]*\}/); let obj=null;
     if(mm){try{obj=JSON.parse(mm[0]);}catch(e){}}
     if(!obj){out.className='status';out.innerHTML='AI 返回：<br>'+String(txt).slice(0,600);return;}
-    const hit=list.find(e=>e.p.code===obj.code);
+    let pickCode=String((obj.rank&&obj.rank[0])||obj.code||'').replace(/\D/g,'');
+    if(pickCode)pickCode=pickCode.padStart(6,'0');
+    let hit=list.find(e=>e.p.code===pickCode);
+    if(!hit&&obj.name)hit=list.find(e=>(e.p.name||'').trim()===String(obj.name).trim());
+    const nm=hit?(hit.p.name||''):(obj.name||'');
     out.className='status';
-    out.innerHTML='<b style="color:var(--red)">AI 首选：'+(obj.name||'')+'（'+(obj.code||'')+'）</b>'+
+    out.innerHTML='<b style="color:var(--red)">AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）</b>'+
       (usedFree?' <span style="color:#6b7280">· 免费通道</span>':'')+
       (hit?(' · 所属组 '+hit.grps.join('+')+(hit.p.settlement&&+hit.p.open?(' · 开幅 '+((+hit.p.open/hit.p.settlement-1)*100).toFixed(2)+'%'):'')):'')+
       '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
-    aiToast('AI 首选：'+(obj.name||'')+'（'+(obj.code||'')+'）');
+    aiToast('AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）');
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
     if(hit){const nm=(hit.p.name||'').trim();document.querySelectorAll('.pick').forEach(el=>{if(nm&&el.textContent.includes(nm))el.style.outline='2px solid var(--red)';});}
   }catch(e){
