@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 10:27</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 10:30</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 10:27</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 10:30</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -135,15 +135,14 @@
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
-        <select id="aiModel" style="width:190px">
-          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（支持跨域）</option>
-          <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi（支持跨域）</option>
-          <option value="https://api.deepseek.com/chat/completions|deepseek-chat">DeepSeek 官方（需代理）</option>
-          <option value="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions|qwen-plus">通义千问（需代理）</option>
+        <select id="aiModel" style="width:200px">
+          <option value="https://text.pollinations.ai/openai|openai">免费体验·无需 Key（默认）</option>
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（需 Key）</option>
+          <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi（需 Key）</option>
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">选股完成后点这里，AI 会综合竞价、形态、板块、公告选出唯一 1 只。Key 只存在本机浏览器。⚠ DeepSeek / 通义官方接口不支持浏览器跨域，请用「硅基流动」或「Kimi」，或自建代理。</div>
+      <div class="status" id="aiOut">选股完成后点这里，AI 会综合竞价、形态、板块、公告选出唯一 1 只。默认「免费体验」无需 Key；自身 Key 只存本机浏览器。</div>
     </div>
   </div>
 
@@ -1817,8 +1816,11 @@ async function fetchAI(url,opt,ms){
 async function aiPick(){
   const out=document.getElementById('aiOut');
   const key=(document.getElementById('aiKey').value||'').trim();
-  if(!key){out.className='status bad';out.textContent='请先填写 API Key（仅保存在本机浏览器）。';return;}
-  try{localStorage.setItem('ai_key_v1',key);}catch(e){}
+  const sel=(document.getElementById('aiModel').value||'').split('|');
+  const url=sel[0], model=sel[1]||'deepseek-chat';
+  const needKey=url.indexOf('pollinations.ai')<0;
+  if(needKey&&!key){out.className='status bad';out.textContent='当前模型需要 API Key：请填写，或选择「免费体验·无需 Key」。';return;}
+  if(key){try{localStorage.setItem('ai_key_v1',key);}catch(e){}}
   const C=window.__AICAND;
   if(!C||!C.items||!C.items.length){out.className='status bad';out.textContent='还没有选股结果，请先点「执行实时选股」。';return;}
   const mp=new Map();
@@ -1840,8 +1842,6 @@ async function aiPick(){
   const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+C.sentiment.toFixed(2)+'｜快照时间 '+C.today;
   const prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选由三套规则筛出（黄金5分钟=竞价放量低开；当日大涨=平开微低开强势；T+1=平开低吸）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n${env}\n【候选】\n`+list.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"code":"6位代码","name":"名称","reason":"不超过80字，说明为什么选它、放弃了谁"}`;
   out.textContent='AI 专家正在判断…';
-  const sel=(document.getElementById('aiModel').value||'').split('|');
-  const url=sel[0], model=sel[1]||'deepseek-chat';
   try{
     const r=await fetchAI(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:0.3,messages:[{role:'user',content:prompt}]})},30000);
     if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,120));
@@ -1870,8 +1870,9 @@ async function aiPick(){
 async function aiTest(){
   const out=document.getElementById('aiOut');
   const key=(document.getElementById('aiKey').value||'').trim();
-  if(!key){out.className='status bad';out.textContent='请先填写 API Key。';return;}
   const sel=(document.getElementById('aiModel').value||'').split('|');
+  const needKey=sel[0].indexOf('pollinations.ai')<0;
+  if(needKey&&!key){out.className='status bad';out.textContent='当前模型需要 API Key：请填写，或选择「免费体验·无需 Key」。';return;}
   out.className='status'; out.textContent='正在测试 '+(sel[1]||'')+'（最多 20 秒）…';
   const t0=Date.now();
   try{
@@ -1915,7 +1916,7 @@ async function aiTest(){
   try{ if(k)k.value=localStorage.getItem('ai_key_v1')||''; }catch(e){}
   const mm=document.getElementById('aiModel');
   if(mm){
-    try{const mv=localStorage.getItem('ai_model_v1'); if(mv&&[].some.call(mm.options,o=>o.value===mv))mm.value=mv;}catch(e){}
+    try{localStorage.removeItem('ai_model_v1');}catch(e){}
     mm.addEventListener('change',()=>{try{localStorage.setItem('ai_model_v1',mm.value);}catch(e){}});
   }
 })();
