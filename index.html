@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 13:41</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 13:49</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 13:41</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 13:49</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208d</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208e</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1840,20 +1840,27 @@ async function aiPick(){
   const list=[...mp.values()].slice(0,3);
   out.className='status'; out.textContent='正在抓取公告并整理候选…';
   await Promise.all(list.map(async e=>{e.anns=await fetchAnn(e.p.code);}));
-  out.textContent='公告已取，正在请求 AI 分析（最多 30 秒）…';
-  const f=(v,d)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d==null?2:d);
-  const fmt=e=>{
-    const p=e.p, kl=C.klines&&C.klines[p.code], km=kl?klineMetrics(kl):null;
-    const au=(p._g5&&p._g5.path)||{};
-    const og=(p.settlement&&+p.open)?((+p.open/+p.settlement-1)*100):null;
-    const sec=(C.indMap&&C.indMap[p.code])||p.hybk||'—';
-    const st=(C.secToday&&C.secToday[sec])||0, sp=(C.secPrev&&C.secPrev[sec])||0;
-    let prev2=null;
-    if(kl&&kl.length>=3)prev2=(kl[kl.length-2].c/kl[kl.length-3].c-1)*100;
-    return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜前日${f(prev2,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
-  };
-  const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+C.sentiment.toFixed(2)+'｜快照时间 '+C.today;
-  const prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n${env}\n【候选】\n`+list.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"code":"6位代码","name":"名称","reason":"不超过80字，说明为什么选它、放弃了谁"}`;
+  out.className='status'; out.textContent='AI 专家正在整理候选…';
+  let prompt='';
+  try{
+    const f=(v,d)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d==null?2:d);
+    const fmt=e=>{
+      const p=e.p, kl=C.klines&&C.klines[p.code], km=kl?klineMetrics(kl):null;
+      const au=(p._g5&&p._g5.path)||{};
+      const og=(p.settlement&&+p.open)?((+p.open/+p.settlement-1)*100):null;
+      const sec=(C.indMap&&C.indMap[p.code])||p.hybk||'—';
+      const st=(C.secToday&&C.secToday[sec])||0, sp=(C.secPrev&&C.secPrev[sec])||0;
+      let prev2=null;
+      if(kl&&kl.length>=3)prev2=(kl[kl.length-2].c/kl[kl.length-3].c-1)*100;
+      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜前日${f(prev2,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
+    };
+    const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
+    prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n${env}\n【候选】\n`+list.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"code":"6位代码","name":"名称","reason":"不超过80字，说明为什么选它、放弃了谁"}`;
+  }catch(e2){
+    out.className='status bad';
+    out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
+    aiToast(out.textContent,true); return;
+  }
   out.textContent='AI 专家正在判断…';
   let usedFree=(url.indexOf('pollinations.ai')>=0);
   try{
