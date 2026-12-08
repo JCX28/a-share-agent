@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-07 17:15</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 10:04</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-07 17:15</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 10:04</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -135,14 +135,15 @@
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
-        <select id="aiModel" style="width:150px">
-          <option value="https://api.deepseek.com/chat/completions|deepseek-chat">DeepSeek</option>
-          <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi</option>
-          <option value="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions|qwen-plus">通义千问</option>
+        <select id="aiModel" style="width:190px">
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3">硅基流动·DeepSeek-V3（支持跨域）</option>
+          <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi（支持跨域）</option>
+          <option value="https://api.deepseek.com/chat/completions|deepseek-chat">DeepSeek 官方（需代理）</option>
+          <option value="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions|qwen-plus">通义千问（需代理）</option>
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">选股完成后点这里，AI 会综合竞价、形态、板块、公告选出唯一 1 只。Key 只存在本机浏览器。</div>
+      <div class="status" id="aiOut">选股完成后点这里，AI 会综合竞价、形态、板块、公告选出唯一 1 只。Key 只存在本机浏览器。⚠ DeepSeek / 通义官方接口不支持浏览器跨域，请用「硅基流动」或「Kimi」，或自建代理。</div>
     </div>
   </div>
 
@@ -1851,7 +1852,11 @@ async function aiPick(){
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
     if(hit){const nm=(hit.p.name||'').trim();document.querySelectorAll('.pick').forEach(el=>{if(nm&&el.textContent.includes(nm))el.style.outline='2px solid var(--red)';});}
   }catch(e){
-    out.className='status bad';out.textContent='调用失败：'+e.message+'（检查 Key、模型接口或网络/CORS）';
+    const m=String(e&&e.message||e);
+    out.className='status bad';
+    out.textContent=/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
+      ? '调用失败：浏览器跨域被拦截（CORS）。DeepSeek / 通义官方接口不支持网页直连，请切换到「硅基流动」或「Kimi」，或自建代理。'
+      : '调用失败：'+m;
   }
 }
 async function aiTest(){
@@ -1868,7 +1873,11 @@ async function aiTest(){
     out.className='status ok';
     out.innerHTML='✓ 连接正常（'+(sel[1]||'')+'），Key 可用，耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒。';
   }catch(e){
-    out.className='status bad'; out.textContent='✗ '+e.message;
+    const m=String(e&&e.message||e);
+    out.className='status bad';
+    out.textContent=/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
+      ? '✗ 浏览器跨域被拦截（CORS）：该服务商不允许网页直连，请换「硅基流动 / Kimi」或自建代理。'
+      : '✗ '+m;
   }
 }
 (function(){
@@ -1894,6 +1903,11 @@ async function aiTest(){
   });
   const k=document.getElementById('aiKey');
   try{ if(k)k.value=localStorage.getItem('ai_key_v1')||''; }catch(e){}
+  const mm=document.getElementById('aiModel');
+  if(mm){
+    try{const mv=localStorage.getItem('ai_model_v1'); if(mv&&[].some.call(mm.options,o=>o.value===mv))mm.value=mv;}catch(e){}
+    mm.addEventListener('change',()=>{try{localStorage.setItem('ai_model_v1',mm.value);}catch(e){}});
+  }
 })();
 function guideText(){
   return `<div style="font-size:12.5px;line-height:1.9;color:#374151">
