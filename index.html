@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 12:21</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 12:30</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 12:21</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 12:30</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选</h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208c</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1811,7 +1811,19 @@ async function fetchAI(url,opt,ms){
   try{ return await fetch(url,Object.assign({},opt,c?{signal:c.signal}:{})); }
   finally{ clearTimeout(timer); }
 }
+function aiToast(msg,bad){
+  let t=document.getElementById('aiToast');
+  if(!t){
+    t=document.createElement('div'); t.id='aiToast';
+    t.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;max-width:92vw;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.5;color:#fff;background:#111827;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:pre-wrap;text-align:center';
+    document.body.appendChild(t);
+  }
+  t.style.background=bad?'#b91c1c':'#111827';
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(aiToast._t); aiToast._t=setTimeout(function(){t.style.display='none';},6000);
+}
 async function aiPick(){
+  aiToast('AI 已收到点击：正在检查候选…');
   const out=document.getElementById('aiOut');
   const key=(document.getElementById('aiKey').value||'').trim();
   const sel=(document.getElementById('aiModel').value||'').split('|');
@@ -1853,6 +1865,7 @@ async function aiPick(){
     out.innerHTML='<b style="color:var(--red)">AI 首选：'+(obj.name||'')+'（'+(obj.code||'')+'）</b>'+
       (hit?(' · 所属组 '+hit.grps.join('+')+(hit.p.settlement&&+hit.p.open?(' · 开幅 '+((+hit.p.open/hit.p.settlement-1)*100).toFixed(2)+'%'):'')):'')+
       '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
+    aiToast('AI 首选：'+(obj.name||'')+'（'+(obj.code||'')+'）');
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
     if(hit){const nm=(hit.p.name||'').trim();document.querySelectorAll('.pick').forEach(el=>{if(nm&&el.textContent.includes(nm))el.style.outline='2px solid var(--red)';});}
   }catch(e){
@@ -1863,9 +1876,11 @@ async function aiPick(){
       : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
         ? '调用失败：浏览器跨域被拦截（CORS）。DeepSeek / 通义官方接口不支持网页直连，请切换到「硅基流动」或「Kimi」，或自建代理。'
         : '调用失败：'+m);
+    aiToast(out.textContent,true);
   }
 }
 async function aiTest(){
+  aiToast('正在测试连接…');
   const out=document.getElementById('aiOut');
   const key=(document.getElementById('aiKey').value||'').trim();
   const sel=(document.getElementById('aiModel').value||'').split('|');
@@ -1879,6 +1894,7 @@ async function aiTest(){
     if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,180));}
     out.className='status ok';
     out.innerHTML='✓ 连接正常（'+(sel[1]||'')+'），Key 可用，耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒。';
+    aiToast('✓ 连接正常（'+(sel[1]||'')+'），耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒');
   }catch(e){
     const m=String(e&&e.message||e);
     out.className='status bad';
@@ -1887,6 +1903,7 @@ async function aiTest(){
       : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
         ? '✗ 浏览器跨域被拦截（CORS）：该服务商不允许网页直连，请换「硅基流动 / Kimi」或自建代理。'
         : '✗ '+m);
+    aiToast(out.textContent,true);
   }
 }
 (function(){
