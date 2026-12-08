@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:52</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 14:54</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:52</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 14:54</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,14 +131,14 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208h</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208i</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
         <select id="aiModel" style="width:220px">
-          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（默认 · 均衡）</option>
-          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Flash">硅基流动·DeepSeek-V4-Flash（更快 · 便宜）</option>
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Flash">硅基流动·DeepSeek-V4-Flash（默认 · 更快）</option>
           <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Pro">硅基流动·DeepSeek-V4-Pro（最强 · 较贵）</option>
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（均衡 · 便宜）</option>
           <option value="https://api.siliconflow.cn/v1/chat/completions|zai-org/GLM-5.3">硅基流动·GLM-5.3（备选）</option>
           <option value="https://text.pollinations.ai/openai|openai">免费体验·无需 Key（可能限流）</option>
           <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi（需 Key）</option>
@@ -1954,8 +1954,8 @@ async function aiTest(){
   try{ if(k)k.value=localStorage.getItem('ai_key_v1')||''; }catch(e){}
   const mm=document.getElementById('aiModel');
   if(mm){
-    mm.addEventListener('change',()=>{try{localStorage.setItem('ai_model_v1',mm.value);}catch(e){}});
-    try{const mv=localStorage.getItem('ai_model_v1'); if(mv&&[].some.call(mm.options,o=>o.value===mv))mm.value=mv;}catch(e){}
+    mm.addEventListener('change',()=>{try{localStorage.setItem('ai_model_v2',mm.value);}catch(e){}});
+    try{const mv=localStorage.getItem('ai_model_v2'); if(mv&&[].some.call(mm.options,o=>o.value===mv))mm.value=mv;}catch(e){}
   }
 })();
 function guideText(){
