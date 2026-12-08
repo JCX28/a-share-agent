@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 10:30</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 12:21</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 10:30</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 12:21</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -142,7 +142,7 @@
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">选股完成后点这里，AI 会综合竞价、形态、板块、公告选出唯一 1 只。默认「免费体验」无需 Key；自身 Key 只存本机浏览器。</div>
+      <div class="status" id="aiOut">只在「黄金5分钟」选出的 3 只里挑 1 只。默认「免费体验」无需 Key；自身 Key 只存本机浏览器。</div>
     </div>
   </div>
 
@@ -1786,9 +1786,7 @@ async function run(){
     maybeSaveSnap({auction:__autoAuction, trend:__autoTrend, intra:__autoIntra});
     // AI 专家筛选：三组推荐 + 大盘/行业上下文，供「让 AI 选 1 只」使用
     window.__AICAND={items:[
-      ...trendPicks.map(p=>({p,grp:'当日大涨'})),
-      ...g5Picks.map(p=>({p,grp:'黄金5分钟'})),
-      ...intraPicks.map(p=>({p,grp:'T+1'}))
+      ...g5Picks.map(p=>({p,grp:'黄金5分钟'}))
     ],klines,indMap,secToday,secPrev,volRatio:(_volState&&_volState.ratio!=null)?_volState.ratio:null,sentiment,today:stocks[0]?.ticktime||''};
 
     setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`,'ok');
@@ -1825,7 +1823,7 @@ async function aiPick(){
   if(!C||!C.items||!C.items.length){out.className='status bad';out.textContent='还没有选股结果，请先点「执行实时选股」。';return;}
   const mp=new Map();
   C.items.forEach(it=>{if(!mp.has(it.p.code))mp.set(it.p.code,{p:it.p,grps:[]});mp.get(it.p.code).grps.push(it.grp);});
-  const list=[...mp.values()].slice(0,8);
+  const list=[...mp.values()].slice(0,3);
   out.className='status'; out.textContent='正在抓取公告并整理候选…';
   await Promise.all(list.map(async e=>{e.anns=await fetchAnn(e.p.code);}));
   const f=(v,d)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d==null?2:d);
@@ -1840,7 +1838,7 @@ async function aiPick(){
     return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜前日${f(prev2,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
   };
   const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+C.sentiment.toFixed(2)+'｜快照时间 '+C.today;
-  const prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选由三套规则筛出（黄金5分钟=竞价放量低开；当日大涨=平开微低开强势；T+1=平开低吸）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n${env}\n【候选】\n`+list.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"code":"6位代码","name":"名称","reason":"不超过80字，说明为什么选它、放弃了谁"}`;
+  const prompt=`你是A股短线交易专家。现在是9:26集合竞价刚结束，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅0~2.7%、流通市值≤320亿）。请综合竞价强度、昨日/前日形态、板块题材新鲜度、隔夜公告，选出唯一1只适合「今日9:25买入、持有到今日收盘」的票。避免明显透支、前日涨停后遗症、公告利空。\n${env}\n【候选】\n`+list.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"code":"6位代码","name":"名称","reason":"不超过80字，说明为什么选它、放弃了谁"}`;
   out.textContent='AI 专家正在判断…';
   try{
     const r=await fetchAI(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:0.3,messages:[{role:'user',content:prompt}]})},30000);
