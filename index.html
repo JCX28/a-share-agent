@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 12:30</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-08 13:21</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-08 12:30</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-08 13:21</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1801,7 +1801,9 @@ async function run(){
 async function fetchAnn(code){
   try{
     const u='https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=5&page_index=1&ann_type=A&client_source=web&stock_list='+code;
-    const r=await fetch(u,{cache:'no-store'}); const j=await r.json();
+    const r=await fetchAI(u,{cache:'no-store'},6000);
+    if(!r.ok)return[];
+    const j=await r.json();
     return ((j.data&&j.data.list)||[]).map(x=>({d:(x.notice_date||'').slice(5,10),t:(x.title||'').trim()}));
   }catch(e){return[];}
 }
@@ -1838,6 +1840,7 @@ async function aiPick(){
   const list=[...mp.values()].slice(0,3);
   out.className='status'; out.textContent='正在抓取公告并整理候选…';
   await Promise.all(list.map(async e=>{e.anns=await fetchAnn(e.p.code);}));
+  out.textContent='公告已取，正在请求 AI 分析（最多 30 秒）…';
   const f=(v,d)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d==null?2:d);
   const fmt=e=>{
     const p=e.p, kl=C.klines&&C.klines[p.code], km=kl?klineMetrics(kl):null;
