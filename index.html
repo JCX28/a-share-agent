@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-09 22:51</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-09 23:00</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-09 22:51</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-09 23:00</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208v</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208w</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1808,11 +1808,20 @@ async function run(){
 
 async function fetchAnn(code){
   try{
-    const u='https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=5&page_index=1&ann_type=A&client_source=web&stock_list='+code;
+    const u='https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=50&page_index=1&ann_type=A&client_source=web&stock_list='+code;
     const r=await fetchAI(u,{cache:'no-store'},6000);
     if(!r.ok)return[];
     const j=await r.json();
-    return ((j.data&&j.data.list)||[]).map(x=>({d:(x.notice_date||'').slice(5,10),t:(x.title||'').trim()}));
+    // ★只看「前一交易日 14:30 ~ 当日 09:00」的公告（跳过周末）
+    const now=new Date();
+    const st=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1,14,30,0);
+    while(st.getDay()===0||st.getDay()===6)st.setDate(st.getDate()-1);
+    const en=new Date(now.getFullYear(),now.getMonth(),now.getDate(),9,0,0);
+    return ((j.data&&j.data.list)||[]).map(x=>{
+      const dtxt=x.display_time||x.notice_date||'';
+      const dt=new Date(dtxt.slice(0,19).replace(' ','T')||'');
+      return {dt:dt,d:(x.notice_date||dtxt).slice(5,10),t:(x.title||'').trim()};
+    }).filter(x=>x.dt instanceof Date&&!isNaN(x.dt)&&x.dt>=st&&x.dt<=en).slice(0,8).map(x=>({d:x.d,t:x.t}));
   }catch(e){return[];}
 }
 async function fetchAI(url,opt,ms){
