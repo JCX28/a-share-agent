@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-09 23:03</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-10 00:09</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-09 23:03</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-10 00:09</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1208x</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1210a</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1874,7 +1874,7 @@ async function aiPick(){
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
     const order=list.slice();
     for(let _i=order.length-1;_i>0;_i--){const _j=Math.floor(Math.random()*(_i+1));const _t=order[_i];order[_i]=order[_j];order[_j]=_t;}
-    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.2~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请先在内部按步骤推理（不要输出推理过程）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，相对昨量比是延续还是透支；④风险：连板后、尾盘跳水、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」或「昨日触板未封（炸板）」，且「今日开幅<1%」，且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。\n【加分项·必须执行】若「昨日涨幅≤−5%」且「今日开幅在−0.2%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +10 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（3 只分数必须不同、不允许并列）。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[{"code":"6位代码","score":85},{"code":"6位代码","score":70},{"code":"6位代码","score":60}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
+    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.2~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请先在内部按步骤推理（不要输出推理过程）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，相对昨量比是延续还是透支；④风险：连板后、尾盘跳水、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」或「昨日触板未封（炸板）」，且「今日开幅<1%」，且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。\n【加分项·必须执行】若「昨日涨幅≤−6%」且「今日开幅在−0.2%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（3 只分数必须不同、不允许并列）。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[{"code":"6位代码","score":85},{"code":"6位代码","score":70},{"code":"6位代码","score":60}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
   }catch(e2){
     out.className='status bad';
     out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
