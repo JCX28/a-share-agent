@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-10 09:02</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-10 15:56</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-10 09:02</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-10 15:56</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1210f</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1210h</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -489,6 +489,8 @@ function klineMetrics(kl){
     if(r>=9.7){lbc++;}else{break;}
   }
   const yestChg=(_pb.length>=2)?((_pb[_pb.length-1].c/_pb[_pb.length-2].c-1)*100):0; // 昨日涨幅（昨收可得，无前视）
+  // ★近3个交易日涨停数（9:26 可得、无前视）：用于「连板退潮」识别（近3涨停≥2 且 昨跌≤−4%）
+  const lb3=(()=>{let c=0;for(let i=Math.max(1,_pb.length-3);i<_pb.length;i++){const r=(_pb[i].c/_pb[i-1].c-1)*100; if(r>=9.7)c++;}return c;})();
   // 盘中早盘标记：09:30~11:30 且最后一根日K=今日 → 此时 vr 是"今日累计量/前5日均量"(约0.2)，
   //   与 9:26竞价(昨日量比)、午后/收盘(近全天量比)语义不同，量能打分口径需分开（回测14）。
   const _n=new Date(),_hm=_n.getHours()*60+_n.getMinutes();
@@ -523,7 +525,7 @@ function klineMetrics(kl){
   let streak=0;
   for(let i=_pb.length-1;i>0;i--){ if(_pb[i].c>_pb[i-1].c)streak++; else break; }
   const d20=(hi20!=null&&_pl)?((+_pl.c/hi20-1)*100):null;
-  return {price:last.c, vr, vrY, ma5, ma10, chg5, chg5Y, chg10, lbc, vol:last.v, yestChg, intraday, hi20, hi60, posy,
+  return {price:last.c, vr, vrY, ma5, ma10, chg5, chg5Y, chg10, lbc, lb3, vol:last.v, yestChg, intraday, hi20, hi60, posy,
     ampY, pos20, shadowY, zhaban, yestBody, chg2, streak, d20, broke5:last.c<ma5, broke10:last.c<ma10,
     // ★昨日收盘价/昨日成交量（手）：恒取「不含今日」的 _pb，供承接比等 9:26 口径使用（last 可能含今日K线）
     yVol:(_pb.length?_pb[_pb.length-1].v:null), yPrice:(_pb.length?_pb[_pb.length-1].c:null)};
@@ -1872,12 +1874,12 @@ async function aiPick(){
       const st=(C.secToday&&C.secToday[sec])||0, sp=(C.secPrev&&C.secPrev[sec])||0;
       const px=(+p.open||+p.settlement||0);
       const yhs=(km&&+km.vol>0&&+p.nmc>0&&px>0)?(+km.vol*px/(+p.nmc)):null;  // 昨日换手%
-      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜昨换手${f(yhs,1)}%｜昨上影${f(km&&km.shadowY,1)}%｜昨振幅${f(km&&km.ampY,1)}%｜昨触板未封${(km&&km.zhaban==null)?'—':(km.zhaban?'是':'否')}｜前涨${f(km&&km.chg2,1)}%｜连涨${(km&&km.streak)||0}天｜5日${f(km&&km.chg5Y,1)}%｜10日${f(km&&km.chg10,1)}%｜距20日高${f(km&&km.d20,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
+      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜昨换手${f(yhs,1)}%｜昨上影${f(km&&km.shadowY,1)}%｜昨振幅${f(km&&km.ampY,1)}%｜昨触板未封${(km&&km.zhaban==null)?'—':(km.zhaban?'是':'否')}｜前涨${f(km&&km.chg2,1)}%｜连涨${(km&&km.streak)||0}天｜5日${f(km&&km.chg5Y,1)}%｜10日${f(km&&km.chg10,1)}%｜距20日高${f(km&&km.d20,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜近3涨停${(km&&km.lb3)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
     };
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
     const order=list.slice();
     for(let _i=order.length-1;_i>0;_i--){const _j=Math.floor(Math.random()*(_i+1));const _t=order[_i];order[_i]=order[_j];order[_j]=_t;}
-    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.17~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请先在内部按步骤推理（不要输出推理过程）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，相对昨量比是延续还是透支；④风险：连板后、尾盘跳水、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」且「今日开幅<1%」且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。（炸板情形由系统按规则另行加减分，不再由你判断）\n【加分项·必须执行】若「昨日涨幅≤−6%」且「今日开幅在−0.17%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【硬约束】昨日涨幅>0 的票禁止标记为超跌、禁止使用超跌修复加分。\n【扣分项·必须执行】若「连板数≥3」且「今日开幅在−0.17%~+0.5%（平开）」，视为高位平开、接力意愿不足，在最终得分上 −5 分，并在 reason 注明“高位平开”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（3 只分数必须不同、不允许并列）。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[{"code":"6位代码","score":85},{"code":"6位代码","score":70},{"code":"6位代码","score":60}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
+    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.17~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请先在内部按步骤推理（不要输出推理过程）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，相对昨量比是延续还是透支；④风险：连板后、尾盘跳水、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」且「今日开幅<1%」且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。（炸板情形由系统按规则另行加减分，不再由你判断）\n【加分项·必须执行】若「昨日涨幅≤−7%」且「今日开幅在−0.17%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【超跌排除·必须执行】满足上述超跌平开条件，但出现下列任一情形时，禁止 +5，改为在最终得分上 −5 分，并在 reason 注明“高位退潮”：①10日涨幅≥100%；②公告含“严重异常波动”字样（如《股票交易严重异常波动暨风险提示公告》）。\n【扣分项·必须执行】若「近3日涨停数≥2」且「昨日涨幅≤−4%」，视为连板退潮，在最终得分上 −5 分，并在 reason 注明“连板退潮”。\n【硬约束】昨日涨幅>0 的票禁止标记为超跌、禁止使用超跌修复加分。\n【扣分项·必须执行】若「连板数≥3」且「今日开幅在−0.17%~+0.5%（平开）」，视为高位平开、接力意愿不足，在最终得分上 −5 分，并在 reason 注明“高位平开”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（3 只分数必须不同、不允许并列）。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[{"code":"6位代码","score":85},{"code":"6位代码","score":70},{"code":"6位代码","score":60}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
   }catch(e2){
     out.className='status bad';
     out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
