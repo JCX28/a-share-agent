@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 14:56</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 15:08</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-11 14:56</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-11 15:08</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1212e</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1212f</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -145,7 +145,7 @@
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">在「黄金5分钟」前3只中挑1只；前7名里的「超跌平开修复」票会一并加入候选；<b>选前7时</b>近10日涨幅&gt;87% 的票已剔除。默认硅基流动（需填 Key）；Key 只存本机浏览器。</div>
+      <div class="status" id="aiOut">候选规则：前3中若有「扣5分/剔除」的票先剔除、按序从前7补足3只；前7里的「超跌平开修复」票再额外并入；近10日涨幅&gt;87% 在选前7时已剔除。默认硅基流动（需填 Key）；Key 只存本机浏览器。</div>
     </div>
   </div>
 
@@ -1904,15 +1904,15 @@ async function aiPick(){
       if(km.yestChg!=null&&+km.yestChg<=-7&&og!=null&&og>=-0.17&&og<=1.0&&km.chg10!=null&&+km.chg10>=100)return 'pen';
       return '';
     };
-    let need=0; const hitN=[];
-    for(const e of list.slice(0,3)){ const fl=_flag(e); if(fl){need++; hitN.push(e.p.name+(fl==='drop'?'(剔除)':'(扣5)')); } }
-    let added=0;
-    for(const e of _all.slice(3,7)){
-      if(added>=need)break;
-      if(list.includes(e))continue;
-      list.push(e); added++;
+    const hitN=[], base=[];
+    for(const e of _all){
+      if(base.length>=3)break;
+      const fl=_flag(e);
+      if(fl){ if(_all.indexOf(e)<3)hitN.push(e.p.name+(fl==='drop'?'(剔除)':'(扣5)')); continue; }
+      base.push(e);
     }
-    if(hitN.length)supNote='候选补充：'+hitN.join('、')+' → 按序从前7补入 '+added+' 只';
+    list.splice(0,list.length,...base);
+    if(hitN.length)supNote='候选补充：'+hitN.join('、')+' → 已剔除，并按序从前7补足 3 只（现为：'+list.map(e=>e.p.name).join('、')+'）';
   }
   // ★2026-12-11：前7名中凡「超跌平开修复」（昨跌≤−7%、开幅−0.17%~+1.0%、10日涨幅<100%）全部并入 AI 候选
   {
