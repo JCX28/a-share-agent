@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 10:15</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 10:20</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-11 10:15</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-11 10:20</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1211a</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1211b</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1938,13 +1938,13 @@ async function aiPick(){
     if(!obj){out.className='status';out.innerHTML='AI 返回：<br>'+String(txt).slice(0,600);return;}
     let scores=(obj.scores||[]).filter(s=>s&&s.code).map(s=>({code:String(s.code).replace(/\D/g,'').padStart(6,'0'),score:Number(s.score)||0}));
     scores=scores.filter(s=>list.some(e=>e.p.code===s.code));
-    // ★规则层修正：承接型炸板 +5，出货型炸板 −5（不交给模型自由解释）
+    // ★规则层修正：承接型炸板 −2，出货型炸板 −5（不交给模型自由解释）
     let ruleAdj=false;
     scores=scores.map(s=>{
       const e=list.find(x=>x.p.code===s.code), km=(e&&C.klines&&C.klines[e.p.code])||null;
       if(km&&km.zhaban){
         const yc=km.yestChg, bd=km.yestBody, vr=km.vrY;
-        if(yc>0&&bd>0&&vr!=null&&+vr>=1.0){s.score=Math.min(100,s.score+5);ruleAdj=true;}
+        if(yc>0&&bd>0&&vr!=null&&+vr>=1.0){s.score=Math.max(1,s.score-2);ruleAdj=true;}
         else if(yc<0||bd<0){s.score=Math.max(1,s.score-5);ruleAdj=true;}
       }
       return s;
@@ -1980,7 +1980,7 @@ async function aiPick(){
       (usedFree?' <span style="color:#6b7280">· 免费通道</span>':'')+
       (hit?(' · 所属组 '+hit.grps.join('+')+(hit.p.settlement&&+hit.p.open?(' · 开幅 '+((+hit.p.open/hit.p.settlement-1)*100).toFixed(2)+'%'):'')):'')+
       (scoreTxt?'<br><span style="color:#6b7280">评分：'+scoreTxt+'</span>':'')+
-      (ruleAdj?'<br><span style="color:#6b7280">已应用规则修正：承接型炸板 +5 / 出货型炸板 −5</span>':'')+
+      (ruleAdj?'<br><span style="color:#6b7280">已应用规则修正：承接型炸板 −2 / 出货型炸板 −5</span>':'')+
       (devAdj?'<br><span style="color:#6b7280">已应用异动风控：10日偏离≥87% 或 30日偏离≥150% → 封顶50</span>':'')+
       (devDrop.length?'<br><span style="color:#6b7280">严重异动剔除：'+devDrop.join('、')+'</span>':'')+
       '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
