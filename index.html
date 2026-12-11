@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-10 17:12</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 10:15</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-10 17:12</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-11 10:15</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1210i</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1211a</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1877,23 +1877,41 @@ async function aiPick(){
   out.className='status'; out.textContent='正在抓取公告并整理候选…';
   await Promise.all(list.map(async e=>{e.anns=await fetchAnn(e.p.code);}));
   out.className='status'; out.textContent='AI 专家正在整理候选…';
+  // ★异动风控（2026-12-11）：上证指数日涨跌%表 → 10/30 日累计偏离值（Σ每日(个股涨%−上证涨%)），无前视
+  let _idxRet={};
+  try{
+    let ij=[];
+    try{ ij=await fetchJson('https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketData.getKLineData?symbol=sh000001&scale=240&ma=no&datalen=45',2); }catch(e){}
+    if(!(Array.isArray(ij)&&ij.length)) ij=await klineJsonp('sh000001',240,45);
+    for(let i=1;i<ij.length;i++){const a=+ij[i-1].close,b=+ij[i].close;if(a>0)_idxRet[ij[i].day]=(b/a-1)*100;}
+  }catch(e){}
+  const _nw=new Date(),_td0=''+_nw.getFullYear()+'-'+String(_nw.getMonth()+1).padStart(2,'0')+'-'+String(_nw.getDate()).padStart(2,'0');
+  const devOf=(kl,n)=>{
+    if(!kl||!kl.length)return null;
+    const a=(kl[kl.length-1].d===_td0)?kl.slice(0,-1):kl;
+    if(a.length<n+1||!Object.keys(_idxRet).length)return null;
+    let s=0;
+    for(let i=a.length-n;i<a.length;i++){const r=_idxRet[a[i].d];if(r==null)return null;s+=(a[i].c/a[i-1].c-1)*100-r;}
+    return s;
+  };
   let prompt='';
   try{
     const f=(v,d)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d==null?2:d);
     const fmt=e=>{
       const p=e.p, km=(C.klines&&C.klines[p.code])||null;
+      const kl=(C.klines&&C.klines[p.code])||null;
       const au=(p._g5&&p._g5.path)||{};
       const og=(p.settlement&&+p.open)?((+p.open/+p.settlement-1)*100):null;
       const sec=(C.indMap&&C.indMap[p.code])||p.hybk||'—';
       const st=(C.secToday&&C.secToday[sec])||0, sp=(C.secPrev&&C.secPrev[sec])||0;
       const px=(+p.open||+p.settlement||0);
       const yhs=(km&&+km.vol>0&&+p.nmc>0&&px>0)?(+km.vol*px/(+p.nmc)):null;  // 昨日换手%
-      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜昨换手${f(yhs,1)}%｜昨上影${f(km&&km.shadowY,1)}%｜昨振幅${f(km&&km.ampY,1)}%｜昨触板未封${(km&&km.zhaban==null)?'—':(km.zhaban?'是':'否')}｜前涨${f(km&&km.chg2,1)}%｜连涨${(km&&km.streak)||0}天｜5日${f(km&&km.chg5Y,1)}%｜10日${f(km&&km.chg10,1)}%｜距20日高${f(km&&km.d20,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜近3涨停${(km&&km.lb3)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
+      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜尾盘跳水${f(au.dd,1)}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜昨换手${f(yhs,1)}%｜昨上影${f(km&&km.shadowY,1)}%｜昨振幅${f(km&&km.ampY,1)}%｜昨触板未封${(km&&km.zhaban==null)?'—':(km.zhaban?'是':'否')}｜前涨${f(km&&km.chg2,1)}%｜连涨${(km&&km.streak)||0}天｜5日${f(km&&km.chg5Y,1)}%｜10日${f(km&&km.chg10,1)}%｜距20日高${f(km&&km.d20,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜10日偏离${f(devOf(kl,10),1)}%｜30日偏离${f(devOf(kl,30),1)}%｜近3涨停${(km&&km.lb3)||0}｜行业${sec}(今${st}/昨${sp}家)｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
     };
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
     const order=list.slice();
     for(let _i=order.length-1;_i>0;_i--){const _j=Math.floor(Math.random()*(_i+1));const _t=order[_i];order[_i]=order[_j];order[_j]=_t;}
-    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.17~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请先在内部按步骤推理（不要输出推理过程）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，相对昨量比是延续还是透支；④风险：连板后、尾盘跳水、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」且「今日开幅<1%」且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。（炸板情形由系统按规则另行加减分，不再由你判断）\n【加分项·必须执行】若「昨日涨幅≤−7%」且「今日开幅在−0.17%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【超跌排除·必须执行】满足上述超跌平开条件，但出现下列任一情形时，禁止 +5，改为在最终得分上 −5 分，并在 reason 注明“高位退潮”：①10日涨幅≥100%；②公告含“严重异常波动”字样（如《股票交易严重异常波动暨风险提示公告》）。\n【扣分项·必须执行】若「近3日涨停数≥2」且「昨日涨幅≤−4%」，视为连板退潮，在最终得分上 −5 分，并在 reason 注明“连板退潮”。\n【硬约束】昨日涨幅>0 的票禁止标记为超跌、禁止使用超跌修复加分。\n【扣分项·必须执行】若「连板数≥3」且「今日开幅在−0.17%~+0.5%（平开）」，视为高位平开、接力意愿不足，在最终得分上 −5 分，并在 reason 注明“高位平开”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（${list.length} 只分数必须不同、不允许并列）。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[${[85,70,60,50].slice(0,list.length).map(v=>'{"code":"6位代码","score":'+v+'}').join(',')}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
+    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.17~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请先在内部按步骤推理（不要输出推理过程）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，相对昨量比是延续还是透支；④风险：连板后、尾盘跳水、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」且「今日开幅<1%」且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。（炸板情形由系统按规则另行加减分，不再由你判断）\n【异动风控·必须执行】若「10日偏离≥87%」或「30日偏离≥150%」，视为异动风险，该票评分上限 50 分，并在 reason 注明“异动风险”；若「10日偏离≥100%」或「30日偏离≥200%」，视为严重异动，直接剔除、不给分。偏离值＝近N个交易日每日(个股涨幅−上证指数涨幅)之和，候选行已给出。\n【加分项·必须执行】若「昨日涨幅≤−7%」且「今日开幅在−0.17%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【超跌排除·必须执行】满足上述超跌平开条件，但出现下列任一情形时，禁止 +5，改为在最终得分上 −5 分，并在 reason 注明“高位退潮”：①10日涨幅≥100%；②公告含“严重异常波动”字样（如《股票交易严重异常波动暨风险提示公告》）。\n【扣分项·必须执行】若「近3日涨停数≥2」且「昨日涨幅≤−4%」，视为连板退潮，在最终得分上 −5 分，并在 reason 注明“连板退潮”。\n【硬约束】昨日涨幅>0 的票禁止标记为超跌、禁止使用超跌修复加分。\n【扣分项·必须执行】若「连板数≥3」且「今日开幅在−0.17%~+0.5%（平开）」，视为高位平开、接力意愿不足，在最终得分上 −5 分，并在 reason 注明“高位平开”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（${list.length} 只分数必须不同、不允许并列）。\n${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[${[85,70,60,50].slice(0,list.length).map(v=>'{"code":"6位代码","score":'+v+'}').join(',')}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
   }catch(e2){
     out.className='status bad';
     out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
@@ -1931,6 +1949,25 @@ async function aiPick(){
       }
       return s;
     });
+    // ★规则层异动风控（不依赖模型自觉）：10日偏离≥87% 或 30日偏离≥150% → 封顶50；≥100%/≥200% → 剔除
+    let devAdj=false, devDrop=[];
+    if(Object.keys(_idxRet).length){
+      scores=scores.filter(s=>{
+        const e=list.find(x=>x.p.code===s.code);
+        const kl=(C.klines&&C.klines[s.code])||null;
+        const d10=devOf(kl,10), d30=devOf(kl,30);
+        if((d10!=null&&d10>=100)||(d30!=null&&d30>=200)){if(e)devDrop.push(e.p.name);return false;}
+        if((d10!=null&&d10>=87)||(d30!=null&&d30>=150)){s.score=Math.min(50,s.score);devAdj=true;}
+        return true;
+      });
+    }
+    if(!scores.length){
+      out.className='status';
+      out.innerHTML='<b style="color:var(--red)">全部候选触发严重异动剔除</b>'+
+        (devDrop.length?'<br><span style="color:#6b7280">剔除：'+devDrop.join('、')+'</span>':'')+
+        '<br><span style="color:#374151">建议今日空仓。</span>';
+      aiToast('全部候选触发严重异动，建议空仓');return;
+    }
     scores.sort((a,b)=>b.score-a.score);
     let pickCode=scores.length?scores[0].code:String((obj.rank&&obj.rank[0])||obj.code||'').replace(/\D/g,'');
     if(pickCode&&pickCode.length<6)pickCode=pickCode.padStart(6,'0');
@@ -1944,6 +1981,8 @@ async function aiPick(){
       (hit?(' · 所属组 '+hit.grps.join('+')+(hit.p.settlement&&+hit.p.open?(' · 开幅 '+((+hit.p.open/hit.p.settlement-1)*100).toFixed(2)+'%'):'')):'')+
       (scoreTxt?'<br><span style="color:#6b7280">评分：'+scoreTxt+'</span>':'')+
       (ruleAdj?'<br><span style="color:#6b7280">已应用规则修正：承接型炸板 +5 / 出货型炸板 −5</span>':'')+
+      (devAdj?'<br><span style="color:#6b7280">已应用异动风控：10日偏离≥87% 或 30日偏离≥150% → 封顶50</span>':'')+
+      (devDrop.length?'<br><span style="color:#6b7280">严重异动剔除：'+devDrop.join('、')+'</span>':'')+
       '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
     aiToast('AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）');
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
