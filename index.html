@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 10:23</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 10:51</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-11 10:23</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-11 10:51</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1211c</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1211d</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1860,23 +1860,6 @@ async function aiPick(){
   const mp=new Map();
   C.items.forEach(it=>{if(!mp.has(it.p.code))mp.set(it.p.code,{p:it.p,grps:[]});mp.get(it.p.code).grps.push(it.grp);});
   const list=[...mp.values()].slice(0,3);
-  // ★2026-12-11：前7名中凡「超跌平开修复」（昨跌≤−7%、开幅−0.17%~+1.0%、10日涨幅<100%）全部并入 AI 候选
-  {
-    const _all=[...mp.values()];
-    const _hsOk=e=>{
-      const p=e.p, km=(C.klines&&C.klines[p.code])||null;
-      if(!km||km.yestChg==null)return false;
-      if(+km.yestChg>-7)return false;
-      if(km.chg10!=null&&+km.chg10>=100)return false;
-      const og=(p.settlement&&+p.open)?((+p.open/+p.settlement-1)*100):null;
-      if(og==null||og<-0.17||og>1.0)return false;
-      return true;
-    };
-    for(const e of _all.slice(3,7)){ if(_hsOk(e))list.push(e); }
-  }
-  out.className='status'; out.textContent='正在抓取公告并整理候选…';
-  await Promise.all(list.map(async e=>{e.anns=await fetchAnn(e.p.code);}));
-  out.className='status'; out.textContent='AI 专家正在整理候选…';
   // ★异动风控（2026-12-11）：上证指数日涨跌%表 → 10/30 日累计偏离值（Σ每日(个股涨%−上证涨%)），无前视
   let _idxRet={};
   try{
@@ -1894,6 +1877,50 @@ async function aiPick(){
     for(let i=a.length-n;i<a.length;i++){const r=_idxRet[a[i].d];if(r==null)return null;s+=(a[i].c/a[i-1].c-1)*100-r;}
     return s;
   };
+  let supNote='';
+  // ★2026-12-11：前3中若有「扣5分」或「剔除」的票，按顺序从前7补入等量候选
+  {
+    const _all=[...mp.values()];
+    const _flag=e=>{
+      const p=e.p, km=(C.klines&&C.klines[p.code])||null;
+      if(!km)return '';
+      const kl=(C.klines&&C.klines[p.code])||null;
+      const og=(p.settlement&&+p.open)?((+p.open/+p.settlement-1)*100):null;
+      const d10=devOf(kl,10), d30=devOf(kl,30);
+      if((d10!=null&&d10>=100)||(d30!=null&&d30>=200))return 'drop';
+      if(km.lbc>=3&&og!=null&&og>=-0.17&&og<=0.5)return 'pen';
+      if(km.lb3>=2&&km.yestChg!=null&&+km.yestChg<=-4)return 'pen';
+      if(km.zhaban&&(km.yestChg<0||km.yestBody<0))return 'pen';
+      if(km.yestChg!=null&&+km.yestChg<=-7&&og!=null&&og>=-0.17&&og<=1.0&&km.chg10!=null&&+km.chg10>=100)return 'pen';
+      return '';
+    };
+    let need=0; const hitN=[];
+    for(const e of list.slice(0,3)){ const fl=_flag(e); if(fl){need++; hitN.push(e.p.name+(fl==='drop'?'(剔除)':'(扣5)')); } }
+    let added=0;
+    for(const e of _all.slice(3,7)){
+      if(added>=need)break;
+      if(list.includes(e))continue;
+      list.push(e); added++;
+    }
+    if(hitN.length)supNote='候选补充：'+hitN.join('、')+' → 按序从前7补入 '+added+' 只';
+  }
+  // ★2026-12-11：前7名中凡「超跌平开修复」（昨跌≤−7%、开幅−0.17%~+1.0%、10日涨幅<100%）全部并入 AI 候选
+  {
+    const _all=[...mp.values()];
+    const _hsOk=e=>{
+      const p=e.p, km=(C.klines&&C.klines[p.code])||null;
+      if(!km||km.yestChg==null)return false;
+      if(+km.yestChg>-7)return false;
+      if(km.chg10!=null&&+km.chg10>=100)return false;
+      const og=(p.settlement&&+p.open)?((+p.open/+p.settlement-1)*100):null;
+      if(og==null||og<-0.17||og>1.0)return false;
+      return true;
+    };
+    for(const e of _all.slice(3,7)){ if(_hsOk(e)&&!list.includes(e))list.push(e); }
+  }
+  out.className='status'; out.textContent='正在抓取公告并整理候选…';
+  await Promise.all(list.map(async e=>{e.anns=await fetchAnn(e.p.code);}));
+  out.className='status'; out.textContent='AI 专家正在整理候选…';
   let prompt='';
   try{
     const f=(v,d)=>(v==null||!isFinite(v))?'—':(+v).toFixed(d==null?2:d);
@@ -1983,6 +2010,7 @@ async function aiPick(){
       (ruleAdj?'<br><span style="color:#6b7280">已应用规则修正：承接型炸板 −2 / 出货型炸板 −5</span>':'')+
       (devAdj?'<br><span style="color:#6b7280">已应用异动风控：10日偏离≥87% 或 30日偏离≥150% → 封顶50</span>':'')+
       (devDrop.length?'<br><span style="color:#6b7280">严重异动剔除：'+devDrop.join('、')+'</span>':'')+
+      (supNote?'<br><span style="color:#6b7280">'+supNote+'</span>':'')+
       '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
     aiToast('AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）');
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
