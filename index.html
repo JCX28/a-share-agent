@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 16:42</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 16:48</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-11 16:42</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-11 16:48</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1212g</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1212h</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -529,7 +529,9 @@ function klineMetrics(kl){
   return {price:last.c, vr, vrY, ma5, ma10, chg5, chg5Y, chg10, lbc, lb3, vol:last.v, yestChg, intraday, hi20, hi60, posy,
     ampY, pos20, shadowY, zhaban, yestBody, chg2, streak, d20, broke5:last.c<ma5, broke10:last.c<ma10,
     // ★昨日收盘价/昨日成交量（手）：恒取「不含今日」的 _pb，供承接比等 9:26 口径使用（last 可能含今日K线）
-    yVol:(_pb.length?_pb[_pb.length-1].v:null), yPrice:(_pb.length?_pb[_pb.length-1].c:null)};
+    yVol:(_pb.length?_pb[_pb.length-1].v:null), yPrice:(_pb.length?_pb[_pb.length-1].c:null),
+    // ★原始日K（不含今日）：供「10/30日累计偏离值」计算；此前缺该字段导致偏离值恒为 null、异动风控空转
+    bars:_pb};
 }
 /* ★选股两关注（用户口径）：
    ①题材新鲜度 themeEval：今日/昨日涨停池的板块家数对比 → 新启动(今日成梯队、昨日没起来) > 主线延续 > 退潮
@@ -1575,7 +1577,7 @@ async function run(){
       .concat(prevPool.filter(z=>isMainBoard(z.c)).map(z=>z.c))));
     // ★2026-12-05：行业归属与 K 线互不依赖，改并行（原串行，手机端白等 10~40 秒）
     const kNeed=Array.from(new Set([...limitCands,...trendCands,...auctionCands.map(s=>s.code),...intraShort.map(s=>s.code),...fbShort.map(s=>s.code)]));
-    const [_indRes,_klRes]=await Promise.all([fetchIndustry(_indCodes), fetchKlines(kNeed,26)]);
+    const [_indRes,_klRes]=await Promise.all([fetchIndustry(_indCodes), fetchKlines(kNeed,45)]);
     const indMap=_indRes;
     const _indN=Object.keys(indMap).length;
     if(_indN)src.push('<li><span class="ok">✓</span> 行业归属 <b>'+_indN+'</b> 只（题材新鲜度口径）</li>');
@@ -1813,7 +1815,7 @@ async function run(){
       ...g5Top7.map(p=>({p,grp:'黄金5分钟'}))
     ],klines,indMap,secToday,secPrev,volRatio:(_volState&&_volState.ratio!=null)?_volState.ratio:null,sentiment,today:stocks[0]?.ticktime||''};
 
-    setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`,'ok');
+    setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`+(('window.__G5CUT87' in window)&&window.__G5CUT87.length?`<br><span style="color:#6b7280">✗ 近10日涨幅&gt;87% 已剔除：${window.__G5CUT87.join('、')}</span>`:''),'ok');
   }catch(e){
     setStatus('执行失败：'+e.message,'bad');
     $('#src').innerHTML='<ul style="list-style:none;line-height:1.9">'+src.join('')+'</ul>';
@@ -1881,8 +1883,9 @@ async function aiPick(){
   }catch(e){}
   const _nw=new Date(),_td0=''+_nw.getFullYear()+'-'+String(_nw.getMonth()+1).padStart(2,'0')+'-'+String(_nw.getDate()).padStart(2,'0');
   const devOf=(kl,n)=>{
-    if(!kl||!kl.length)return null;
-    const a=(kl[kl.length-1].d===_td0)?kl.slice(0,-1):kl;
+    const kk=(kl&&kl.bars)||kl;                                   // ★klines 存的是 klineMetrics 指标对象，原始K在 .bars
+    if(!kk||!kk.length)return null;
+    const a=(kk[kk.length-1].d===_td0)?kk.slice(0,-1):kk;
     if(a.length<n+1||!Object.keys(_idxRet).length)return null;
     let s=0;
     for(let i=a.length-n;i<a.length;i++){const r=_idxRet[a[i].d];if(r==null)return null;s+=(a[i].c/a[i-1].c-1)*100-r;}
