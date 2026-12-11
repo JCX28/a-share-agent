@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 14:44</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-11 14:56</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-11 14:44</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-11 14:56</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1212d</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1212e</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1734,7 +1734,8 @@ async function run(){
     }
     let auctionPicks=ENABLE_AUCTION?buildAuctionPicks(auctionCands, klines, flows, ztSector, sentiment, nAucE+3, ztMap, _drops, prevMap):[];
     // 黄金5分钟（竞价放量）：开0~2.7% + 竞价换手>0.25% + 9:15→9:25 量能>2.5× → 前7 → 加权×2取3
-    let g5Picks=buildGolden5(fbShort, fbKlines, _drops, 3);
+    let g5Top7=buildGolden5(fbShort, fbKlines, _drops, 7);   // ★取前7：供 AI 候选池（补位/超跌并入依赖 slice(3,7)）
+    let g5Picks=g5Top7.slice(0,3);                          // 面板只展示前3
     if(window.__G5CUT87&&window.__G5CUT87.length)src.push('<li><span class="bad">✗</span> 近10日涨幅&gt;87% 剔除 <b>'+window.__G5CUT87.length+'</b> 只（'+window.__G5CUT87.join('、')+'，选前7前剔除）</li>');
     g5Picks.forEach(p=>{const f=flows[p.code]; if(f)p.flow=f;});
     // ★2026-12-02 当日大涨「可以」包含黄金5分钟的票（用户要求去掉两者互斥）；
@@ -1808,7 +1809,7 @@ async function run(){
     maybeSaveSnap({auction:__autoAuction, trend:__autoTrend, intra:__autoIntra});
     // AI 专家筛选：三组推荐 + 大盘/行业上下文，供「让 AI 选 1 只」使用
     window.__AICAND={items:[
-      ...g5Picks.map(p=>({p,grp:'黄金5分钟'}))
+      ...g5Top7.map(p=>({p,grp:'黄金5分钟'}))
     ],klines,indMap,secToday,secPrev,volRatio:(_volState&&_volState.ratio!=null)?_volState.ratio:null,sentiment,today:stocks[0]?.ticktime||''};
 
     setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`,'ok');
