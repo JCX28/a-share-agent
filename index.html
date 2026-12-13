@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-13 16:07</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-13 16:18</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-13 16:07</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-13 16:18</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1213a</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1213b</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -2060,11 +2060,31 @@ async function aiTest(){
   const sel=(document.getElementById('aiModel').value||'').split('|');
   const needKey=sel[0].indexOf('pollinations.ai')<0;
   if(needKey&&!key){out.className='status bad';out.textContent='当前模型需要 API Key：请填写，或选择「免费体验·无需 Key」。';return;}
-  out.className='status'; out.textContent='正在测试 '+(sel[1]||'')+'（最多 20 秒）…';
+  out.className='status'; out.textContent='正在测试 '+(sel[1]||'')+'（先查模型列表，通常 1 秒内）…';
   const t0=Date.now();
+  // ★2026-12-13：硅基流动改用 GET /v1/models 测连通（实测 0.5 秒），不再用推理模型「ping」
+  //   V4 系列会先跑思考（实测 5~19 秒、111~521 tokens），20 秒门槛经常被误判成「网络不通」。
+  if(sel[0].indexOf('api.siliconflow.cn')>=0){
+    try{
+      const r=await fetchAI('https://api.siliconflow.cn/v1/models?sub_type=chat',{headers:{'Authorization':'Bearer '+key}},15000);
+      if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,120));}
+      const j=await r.json();
+      const ids=((j&&j.data)||[]).map(x=>(x&&x.id)||'');
+      const has=ids.indexOf(sel[1])>=0;
+      out.className='status ok';
+      out.innerHTML='✓ 连接正常 · 耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒 · Key 可用 · 可用模型 <b>'+ids.length+'</b> 个<br>'+
+        (has?'当前模型 <b>'+sel[1]+'</b> 在可用列表内。':'<span style="color:var(--orange)">当前模型 <b>'+(sel[1]||'')+'</b> 不在可用列表，请换一个。</span>');
+      aiToast('✓ 连接正常，耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒');
+      return;
+    }catch(e){
+      out.className='status bad';
+      out.textContent='✗ 模型列表接口失败（'+String(e&&e.message||e).slice(0,80)+'），改用推理接口兜底…';
+      out.className='status'; out.textContent='正在用一次极短推理测试 '+(sel[1]||'')+'（最多 60 秒）…';
+    }
+  }
   try{
     const r=await fetchAI(sel[0],{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-      body:JSON.stringify({model:sel[1],max_tokens:5,messages:[{role:'user',content:'ping'}]})},20000);
+      body:JSON.stringify({model:sel[1],max_tokens:5,messages:[{role:'user',content:'ping'}]})},60000);
     if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+' '+t.slice(0,180));}
     out.className='status ok';
     out.innerHTML='✓ 连接正常（'+(sel[1]||'')+'），Key 可用，耗时 '+((Date.now()-t0)/1000).toFixed(1)+' 秒。';
@@ -2073,7 +2093,7 @@ async function aiTest(){
     const m=String(e&&e.message||e);
     out.className='status bad';
     out.textContent=/abort/i.test(m)
-      ? '✗ 20 秒超时：网络到该服务商不通（换网络或用 Kimi/硅基流动重试）。'
+      ? '✗ 60 秒超时：本机到该服务商不通或极慢（换网络后重试；硅基流动可用「让 AI 选 1 只」直接验证）。'
       : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
         ? '✗ 浏览器跨域被拦截（CORS）：该服务商不允许网页直连，请换「硅基流动 / Kimi」或自建代理。'
         : '✗ '+m);
