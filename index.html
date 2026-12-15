@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 15:41</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 15:44</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 15:41</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 15:44</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215h</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215i</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -362,8 +362,8 @@ async function fetchAuctionDrop(codes, force){
   const HOSTS=['https://push2.eastmoney.com','https://push2delay.eastmoney.com'];
   const Q='?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=';
   const TAIL='&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55&pos=-100000';
-  await poolRange(0, Math.max(0,todo.length-1), 4, async(i)=>{
-    if(i>=4) await _slp(120);   // ★2026-12-15 提速：并发 2→4、每条间隔 100→120ms（45 只 ~18s → ~4-5s）
+  await poolRange(0, Math.max(0,todo.length-1), 6, async(i)=>{
+    if(i>=6) await _slp(80);    // ★2026-12-15 再提速：并发 4→6、间隔 120→80ms（35 只 ~7s → ~4s）
     const c=todo[i], sec=(/^6/.test(c)?'1.':'0.')+c;
     _req++;
     let d=null;
@@ -439,7 +439,7 @@ async function refillAucVAll(codes, out){
 }
 async function fetchKlines(codes, n=12){ // 日K：{d,o,c,h,l,v}，升序(旧→新)。有网关走新浪JSON接口，否则走JSONP（窄带兜底，量单位=股，量比不受影响）
   const out={};
-  await poolRange(0, Math.max(0,codes.length-1), 12, async(i)=>{
+  await poolRange(0, Math.max(0,codes.length-1), 16, async(i)=>{
     const c=codes[i]; const ssym=mt(c)+c;
     try{
       let j=[];
