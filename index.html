@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 13:18</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 13:40</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 13:18</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 13:40</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215c</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215d</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1849,6 +1849,7 @@ async function run(){
     maybeSaveSnap({auction:__autoAuction, trend:__autoTrend, intra:__autoIntra});
     // AI 专家筛选：三组推荐 + 大盘/行业上下文，供「让 AI 选 1 只」使用
     window.__AICAND={items:[
+      ...(ENABLE_AUCTION?auctionPicks.slice(0,1).map(p=>({p,grp:'竞价强势'})):[]),
       ...g5Top7.map(p=>({p,grp:'黄金5分钟'}))
     ],klines,indMap,secToday,secPrev,volRatio:(_volState&&_volState.ratio!=null)?_volState.ratio:null,sentiment,today:stocks[0]?.ticktime||''};
 
