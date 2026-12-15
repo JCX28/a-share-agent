@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 14:17</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 14:31</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 14:17</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 14:31</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215e</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215f</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -155,7 +155,8 @@
     <div class="group" id="gAuction">
       <div class="ghead"><span class="t-orange">竞价 · 强势确认（盘中剔除炸板）</span><span class="tagc orange" id="cAuction">0 / 2</span></div>
       <div class="picks" id="pAuction"><div class="empty">等待运行</div></div>
-      <div class="note">竞价尾盘校验：9:20 后最高虚拟撮合价 → 9:25 成交价，回落<b>≥5pp</b> 视为假高开（抢筹已撤/大单出货），<b>选票前</b>直接从候选池剔除；首选档因此变空时，用剩余池继续走备选。<br><b>昨日弱板</b>：昨日<b>开板≥3次</b>的票直接剔除（反复炸板的弱板，次日高开多为兑现）。<br><b>竞价承接</b>：常规日 <b>竞价换手 &lt;1.03%</b> 直接剔除；<b>深度缩量日不设承接门槛</b>（仅保留 0.25% 最低活跃度，106 日扫描：深度日门槛 0→+0.63%、0.55→+0.43%、1.03→+0.22%，越低越好）。<br><b>市场量能分档</b>（昨两市成交额/60日中位，9:26 可知）：仅<b>深度缩量（&lt;0.85）</b>时加严——竞价额须≥3000万，其余仅展示。<br><b>大额低开</b>：<b>竞价额 &gt;20000 万（2亿）且开盘涨幅 &lt;4.7%</b> 同时成立才剔除（大额却被压在低位开盘＝卖单出货）。<br><b>流通市值全档 35~110 亿</b>（本地 498 天对照：不限 +0.02%、30亿 +0.10%、35亿 <b>+0.45%</b>、40亿 +0.23%、45亿 +0.22%）。<br><b>连板上限</b>：昨日<b>5 板及以上一律剔除</b>（首选/备选同规则）。本地 498 天：5板+ 共 20 笔、均 -0.77%，其中最早 90 天 10 笔均 -3.68%（最差 -14.2%）—— 加上限后前90/后400 超额由 -0.10%/+0.81% 收敛为 <b>+0.79%/+0.74%</b>，全样本日均 +0.68%→<b>+0.81%</b>、崩5 16.8%→15.7%。</div>
+      <!-- 竞价强势规则说明：2026-12-15 按要求隐藏（如需恢复，删掉下面的 style） -->
+      <div class="note" style="display:none">竞价尾盘校验：9:20 后最高虚拟撮合价 → 9:25 成交价，回落<b>≥5pp</b> 视为假高开（抢筹已撤/大单出货），<b>选票前</b>直接从候选池剔除；首选档因此变空时，用剩余池继续走备选。<br><b>昨日弱板</b>：昨日<b>开板≥3次</b>的票直接剔除（反复炸板的弱板，次日高开多为兑现）。<br><b>竞价承接</b>：常规日 <b>竞价换手 &lt;1.03%</b> 直接剔除；<b>深度缩量日不设承接门槛</b>（仅保留 0.25% 最低活跃度，106 日扫描：深度日门槛 0→+0.63%、0.55→+0.43%、1.03→+0.22%，越低越好）。<br><b>市场量能分档</b>（昨两市成交额/60日中位，9:26 可知）：仅<b>深度缩量（&lt;0.85）</b>时加严——竞价额须≥3000万，其余仅展示。<br><b>大额低开</b>：<b>竞价额 &gt;20000 万（2亿）且开盘涨幅 &lt;4.7%</b> 同时成立才剔除（大额却被压在低位开盘＝卖单出货）。<br><b>流通市值全档 35~110 亿</b>（本地 498 天对照：不限 +0.02%、30亿 +0.10%、35亿 <b>+0.45%</b>、40亿 +0.23%、45亿 +0.22%）。<br><b>连板上限</b>：昨日<b>5 板及以上一律剔除</b>（首选/备选同规则）。本地 498 天：5板+ 共 20 笔、均 -0.77%，其中最早 90 天 10 笔均 -3.68%（最差 -14.2%）—— 加上限后前90/后400 超额由 -0.10%/+0.81% 收敛为 <b>+0.79%/+0.74%</b>，全样本日均 +0.68%→<b>+0.81%</b>、崩5 16.8%→15.7%。</div>
     </div>
     <div class="group" id="gTrend">
       <div class="ghead"><span class="t-blue">当日大涨 · 强势拉升（非涨停）</span><span class="tagc blue" id="cTrend">0 / 1</span><span class="tagc orange" id="sentiTrend" style="display:none"></span></div>
