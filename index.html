@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 14:31</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 14:34</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 14:31</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 14:34</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215f</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215g</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -161,13 +161,15 @@
     <div class="group" id="gTrend">
       <div class="ghead"><span class="t-blue">当日大涨 · 强势拉升（非涨停）</span><span class="tagc blue" id="cTrend">0 / 1</span><span class="tagc orange" id="sentiTrend" style="display:none"></span></div>
       <div class="picks" id="pTrend"><div class="empty">等待运行</div></div>
-      <div class="note">口径：选股时涨幅 0.5%~7%、未涨停，目标「此刻 → 收盘」仍明显上涨。剔除分时位置&lt;20%、现价/均价&lt;0.98、炸板票。排序 = 涨幅 + 分时位置 + 现价/均价 + 时间归一量比 + 昨日强弱，叠加<b>题材新鲜度</b>与<b>分时强度</b>。<b>9:26 竞价口径</b>：高开 0.5%~1.2%、竞价换手 <b>≥0.35%</b>、竞价额 ≥500万、不设市值上限（400 日：加 ≤300亿 反而 -0.07pp）、昨日跌幅 &gt;0.7% 剔除、连板≥4 剔除、<b>2 连板需「竞价换手 0.5~1.0% + 竞价量能≥4× + 大盘量能&lt;1.15」才保留</b>，按竞价额取 1 只；<b>大盘放量日（量能比≥1.15）本组空仓</b>（400 日：放量日 +0.12%/胜 46%、深度缩量日 +1.69%/胜 61%）；其中<b>昨日涨停但今日竞价额不足昨日成交额 3%</b>（昨放量、今无人承接）的排到最后。</div>
+      <!-- 当日大涨口径说明：2026-12-15 按要求隐藏 -->
+      <div class="note" style="display:none">口径：选股时涨幅 0.5%~7%、未涨停，目标「此刻 → 收盘」仍明显上涨。剔除分时位置&lt;20%、现价/均价&lt;0.98、炸板票。排序 = 涨幅 + 分时位置 + 现价/均价 + 时间归一量比 + 昨日强弱，叠加<b>题材新鲜度</b>与<b>分时强度</b>。<b>9:26 竞价口径</b>：高开 0.5%~1.2%、竞价换手 <b>≥0.35%</b>、竞价额 ≥500万、不设市值上限（400 日：加 ≤300亿 反而 -0.07pp）、昨日跌幅 &gt;0.7% 剔除、连板≥4 剔除、<b>2 连板需「竞价换手 0.5~1.0% + 竞价量能≥4× + 大盘量能&lt;1.15」才保留</b>，按竞价额取 1 只；<b>大盘放量日（量能比≥1.15）本组空仓</b>（400 日：放量日 +0.12%/胜 46%、深度缩量日 +1.69%/胜 61%）；其中<b>昨日涨停但今日竞价额不足昨日成交额 3%</b>（昨放量、今无人承接）的排到最后。</div>
       <details class="dtl"><summary>回测依据</summary><div>主板×66日×15分钟，T时刻买入→收盘：全样本再涨≥2% 命中 9.7%，4~7% 组 17%~21%（6~7% 最高）。剔除分时位置&lt;20%（均值 -0.44%）、现价/均价&lt;0.98（-0.47%）、触板后炸板。模拟每日取 2 只：≥2% 命中 22%，平均收盘涨幅 5.56%（基准 2.43%）。</div></details>
     </div>
     <div class="group" id="gG5">
       <div class="ghead"><span class="t-orange">黄金5分钟（竞价放量）</span><span class="tagc orange" id="cG5">0 / 3</span><span class="tagc" id="covG5" style="display:none"></span></div>
       <div class="picks" id="pG5"><div class="empty">等待运行</div></div>
-      <div class="note">口径（GitHub/通达信流传最广的「黄金5分钟」竞价公式）：竞价涨幅 <b>-0.17%~2.7%</b> + 竞价换手 <b>&gt;0.25%</b> + 9:15→9:25 竞价量能 <b>&gt;2.5×</b>；通用：竞价额 ≥1000 万、流通 17~320 亿、竞价回落≥6pp 剔除。先按<b>竞价涨幅升序</b>取前 7 只，再按 <b>score = g20（截断 2.5~14）− 2×开幅 + 2×log10(竞价额/1000万)</b> 取 3 只；展示按 g20 由大到小排列（缺该数据的排最后）。买点=9:25 集合竞价成交价（即开盘价），目标当日收盘。<br><b>取数分层</b>：前四关（开幅/市值/竞价额/换手）走<b>新浪快照</b>，必定可算；后两关（量能/跳水）走<b>东财逐笔</b>，取不到时<b>降级放行</b>并在票面标注「量能未取到·已降级」（498 天对照代价 -0.09pp），避免接口限流造成整档空仓。标题右侧「vAll 覆盖 x/y」为增强关的可用比例。</div>
+      <!-- 黄金5分钟口径说明：2026-12-15 按要求隐藏 -->
+      <div class="note" style="display:none">口径（GitHub/通达信流传最广的「黄金5分钟」竞价公式）：竞价涨幅 <b>-0.17%~2.7%</b> + 竞价换手 <b>&gt;0.25%</b> + 9:15→9:25 竞价量能 <b>&gt;2.5×</b>；通用：竞价额 ≥1000 万、流通 17~320 亿、竞价回落≥6pp 剔除。先按<b>竞价涨幅升序</b>取前 7 只，再按 <b>score = g20（截断 2.5~14）− 2×开幅 + 2×log10(竞价额/1000万)</b> 取 3 只；展示按 g20 由大到小排列（缺该数据的排最后）。买点=9:25 集合竞价成交价（即开盘价），目标当日收盘。<br><b>取数分层</b>：前四关（开幅/市值/竞价额/换手）走<b>新浪快照</b>，必定可算；后两关（量能/跳水）走<b>东财逐笔</b>，取不到时<b>降级放行</b>并在票面标注「量能未取到·已降级」（498 天对照代价 -0.09pp），避免接口限流造成整档空仓。标题右侧「vAll 覆盖 x/y」为增强关的可用比例。</div>
       <details class="dtl"><summary>回测依据（无前视）</summary><div><b>177 日（20260302~20261118，含量能曲线）</b>：310 只/152 天，均 <b>+0.79%</b>、涨≥1.5% <b>40.6%</b>、崩盘(≤-3%) 20.6%、T+1 择高卖 +2.03%；约 25 天无票。<b>427 日（20250205~20261111，缺量能曲线，用「竞价额/昨日成交额」代理）</b>：换手&gt;0.25% 均 +0.28%；换手&gt;0.5% 均 <b>+0.50%</b>、涨≥1.5% 43.2%、崩盘 31.3%，前后半段 +0.49%/+0.50% 稳定。<b>结论：能赚但崩盘率高，必须止损。</b></div></details>
     </div>
     <div class="group" id="gIntra">
