@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 16:06</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 16:09</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 16:06</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 16:09</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215j</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215k</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1993,7 +1993,7 @@ async function aiPick(){
       const st=(C.secToday&&C.secToday[sec])||0, sp=(C.secPrev&&C.secPrev[sec])||0;
       const px=(+p.open||+p.settlement||0);
       const yhs=(km&&+km.vol>0&&+p.nmc>0&&px>0)?(+km.vol*px/(+p.nmc)):null;  // 昨日换手%
-      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜竞价占昨额${(km&&+km.vol>0&&+p.settlement>0)?f((+p.amount||0)/(+km.vol*+p.settlement)*100,1):'—'}%｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜竞价走势${(au.dd==null||!isFinite(au.dd))?'—':(au.dd>0.05?('回落'+f(au.dd,1)+'%'):(au.dd<-0.05?('走高'+f(-au.dd,1)+'%'):'持平'))}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜昨换手${f(yhs,1)}%｜昨上影${f(km&&km.shadowY,1)}%｜昨振幅${f(km&&km.ampY,1)}%｜昨触板未封${(km&&km.zhaban==null)?'—':(km.zhaban?'是':'否')}｜前涨${f(km&&km.chg2,1)}%｜连涨${(km&&km.streak)||0}天｜5日${f(km&&km.chg5Y,1)}%｜10日${f(km&&km.chg10,1)}%｜距20日高${f(km&&km.d20,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜10日偏离${f(devOf(kl,10),1)}%｜30日偏离${f(devOf(kl,30),1)}%｜近3涨停${(km&&km.lb3)||0}｜行业${sec}(今${st}/昨${sp}家)｜同行业竞价放量${(C.indPool&&C.indPool[sec]!=null)?C.indPool[sec]:0}只｜竞价额分位${(C.amtPct&&C.amtPct[p.code]!=null)?C.amtPct[p.code]:'—'}%｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
+      return `${p.code} ${p.name}｜组:${e.grps.join('+')}｜开幅${f(og)}%｜竞价额${f((+p.amount||0)/1e4,0)}万｜竞价占昨额${(km&&+km.vol>0&&+p.settlement>0)?f((+p.amount||0)/(+km.vol*+p.settlement)*100,1):'—'}%｜换手${f(p.turnoverratio)}%｜量能比${f(au.vAll,1)}｜竞价走势${(au.dd==null||!isFinite(au.dd))?'—':(au.dd>0.05?('回落'+f(au.dd,1)+'%'):(au.dd<-0.05?('走高'+f(-au.dd,1)+'%'):'持平'))}｜g20 ${f(au.g20,1)}｜昨涨${f(km&&km.yestChg,1)}%｜昨换手${f(yhs,1)}%｜昨上影${f(km&&km.shadowY,1)}%｜昨振幅${f(km&&km.ampY,1)}%｜昨触板未封${(km&&km.zhaban==null)?'—':(km.zhaban?'是':'否')}｜前涨${f(km&&km.chg2,1)}%｜连涨${(km&&km.streak)||0}天｜5日${f(km&&km.chg5Y,1)}%｜10日${f(km&&km.chg10,1)}%｜距20日高${f(km&&km.d20,1)}%｜昨量比${f(km&&km.vrY,2)}｜连板${(km&&km.lbc)||0}｜10日偏离${f(devOf(kl,10),1)}%｜30日偏离${f(devOf(kl,30),1)}%｜近3涨停${(km&&km.lb3)||0}｜行业${sec}(今${st}/昨${sp}家)｜同行业竞价放量${(sec==='—'||!C.indPool||C.indPool[sec]==null)?'—':(C.indPool[sec]+' 只')}｜竞价额分位${(C.amtPct&&C.amtPct[p.code]!=null)?C.amtPct[p.code]:'—'}%｜公告:${(e.anns||[]).map(a=>a.d+' '+a.t).join('；')||'无'}`;
     };
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
     const order=list.slice();
