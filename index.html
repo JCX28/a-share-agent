@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-14 17:16</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 11:56</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-14 17:16</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 11:56</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1214d</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215a</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -905,7 +905,8 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     // ★竞价换手率优先用「9:25 真实竞价成交量」：sort 时 turnoverratio 是累计换手（盘中运行会放大 10~20 倍），
     //   有竞价明细时一律用 q925*100*p925/流通市值，保证 9:26 之后重跑也是竞价口径（无前视）
     const _dr=drops&&drops[s.code];
-    const _auT=(_dr&&_dr.q925>0&&_dr.p925>0&&+s.nmc>0)?(_dr.q925*100*_dr.p925/(+s.nmc)*100):null;
+    // ★2026-12-15 修单位：q925(手)×100=股 → ×价=元；nmc 是「万元」，须 ×1e4 换成元，否则偏大 1e4 倍
+    const _auT=(_dr&&_dr.q925>0&&_dr.p925>0&&+s.nmc>0)?(_dr.q925*100*_dr.p925/((+s.nmc)*1e4)*100):null;
     const amtR=(_auT!=null)?_auT:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0)); // 竞价换手率(竞价成交额/流通市值，9:26可得)
     if(amtR!=null)s._amtR=amtR;                                   // 卡片展示用（盘中重跑也显示竞价口径）
     const fmc=(+s.nmc||0)/1e4; // 流通市值(亿)；新浪 nmc 单位万元
