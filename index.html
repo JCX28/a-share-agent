@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 14:34</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 15:41</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 14:34</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 15:41</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -110,7 +110,7 @@
     <div class="card">
       <h3>参数设置</h3>
       <div class="ctrl"><label>当日大涨潜力数（最多）</label><input type="number" id="nTrend" value="1" min="1" max="6"></div>
-      <div class="ctrl"><label>T+1选股数（最多）</label><input type="number" id="nIntra" value="2" min="1" max="6"></div>
+      <div class="ctrl" style="display:none"><label>T+1选股数（最多）</label><input type="number" id="nIntra" value="2" min="1" max="6"></div>
       <div class="ctrl"><label>自动刷新（分）</label>
         <select id="auto">
           <option value="0">关闭</option><option value="1">1</option>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215g</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215h</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -1783,7 +1783,7 @@ async function run(){
     const hot=Object.entries(secToday).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>({k,v,y:secPrev[k]||0}));
 
     $("#gTrend").style.display='block';
-    $("#gIntra").style.display='block';
+    $("#gIntra").style.display='none'; // 2026-12-15 按要求下线 T+1 面板（计算保留，供记录/对账使用）
     const settleTime=stocks[0]?.ticktime||'-';
     $('#datatime').innerHTML='数据时间：'+settleTime+(/^\d{2}:\d{2}:\d{2}$/.test(settleTime)?'（最近交易日收盘/盘中）':'');
     m.innerHTML=`<div class="sect"><span>主板红盘 / 绿盘</span><span class="n">${upCount} <span style="color:var(--green);font-weight:600">/ ${dnCount}</span></span></div>
@@ -1857,7 +1857,7 @@ async function run(){
       ...g5Top7.map(p=>({p,grp:'黄金5分钟'}))
     ],klines,indMap,secToday,secPrev,volRatio:(_volState&&_volState.ratio!=null)?_volState.ratio:null,sentiment,today:stocks[0]?.ticktime||''};
 
-    setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b> + T+1选股<b>${intraPicks.length}</b>。`+(('window.__G5CUT87' in window)&&window.__G5CUT87.length?`<br><span style="color:#6b7280">✗ 近10日涨幅&gt;87% 已剔除：${window.__G5CUT87.join('、')}</span>`:''),'ok');
+    setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b>。`+(('window.__G5CUT87' in window)&&window.__G5CUT87.length?`<br><span style="color:#6b7280">✗ 近10日涨幅&gt;87% 已剔除：${window.__G5CUT87.join('、')}</span>`:''),'ok');
   }catch(e){
     setStatus('执行失败：'+e.message,'bad');
     $('#src').innerHTML='<ul style="list-style:none;line-height:1.9">'+src.join('')+'</ul>';
