@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 12:38</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 13:18</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 12:38</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 13:18</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215b</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215c</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -359,8 +359,8 @@ async function fetchAuctionDrop(codes, force){
   const HOSTS=['https://push2.eastmoney.com','https://push2delay.eastmoney.com'];
   const Q='?ut=fa5fd1943c7b386f172d6893dbfba10b&secid=';
   const TAIL='&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55&pos=-100000';
-  await poolRange(0, Math.max(0,todo.length-1), 2, async(i)=>{
-    if(i>=2) await _slp(100);   // 并发 2 + 每条间隔 100ms：比串行快一倍，仍远低于被判异常的速率
+  await poolRange(0, Math.max(0,todo.length-1), 4, async(i)=>{
+    if(i>=4) await _slp(120);   // ★2026-12-15 提速：并发 2→4、每条间隔 100→120ms（45 只 ~18s → ~4-5s）
     const c=todo[i], sec=(/^6/.test(c)?'1.':'0.')+c;
     _req++;
     let d=null;
@@ -1685,7 +1685,7 @@ async function run(){
     // ★2026-11-25：竞价强势档只对「排名靠前 30 只」抓逐笔（按竞价换手降序，与正式排序同向）。
     //   排名靠后的候选跳过逐笔检查（缺失本就放行，见 _badAuc），把东财逐笔从约 70 条压到 30 条，
     //   降低竞价时段整批超时的概率。
-    const _aucTop30=ENABLE_AUCTION?auctionCands.slice().sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,30).map(s=>s.code):[];
+    const _aucTop30=ENABLE_AUCTION?auctionCands.slice().sort((a,b)=>_aucAmtR(b)-_aucAmtR(a)).slice(0,20).map(s=>s.code):[];   // ★2026-12-15 30→20 提速
     // ★2026-12-05：非交易时段（周末/盘后）东财只保留当日明细，逐笔必然超时 → 直接跳过回源，
     //   否则 20 只 × 12s×2域名 ÷ 2并发 ≈ 4 分钟（实测手机端 3 分钟无结果）
     const _nw=new Date(), _hmv=_nw.getHours()*60+_nw.getMinutes(), _wdv=_nw.getDay();
