@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 13:40</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-15 14:17</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-15 13:40</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-15 14:17</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -131,7 +131,7 @@
     </div>
 
     <div class="card">
-      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215d</span></h3>
+      <h3>AI 专家筛选 <span style="font-size:11px;color:#9ca3af;font-weight:400">v1215e</span></h3>
       <div class="ctrl"><label>API Key</label><input type="text" id="aiKey" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" style="width:150px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px"></div>
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
@@ -868,8 +868,9 @@ async function loadMktVol(){
 //   false → 不计算、不渲染、不抓该档的 30 条逐笔、不进记录；其余三个板块不受影响
 const ENABLE_AUCTION=true;   // ★2026-12-15 重新开启：amtR 单位修复后 100 日验证通过（见下）
 // 隐藏必须等 DOM 就绪：脚本可能在 #gAuction 之前执行，直接 getElementById 会拿到 null
-function _hideAucGroup(){const _ga=document.getElementById('gAuction'); if(_ga)_ga.style.display='none';}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_hideAucGroup); else _hideAucGroup();
+// ★2026-12-15：改为跟随 ENABLE_AUCTION（此前是无条件隐藏，导致重新开启后面板仍不显示）
+function _syncAucGroup(){const _ga=document.getElementById('gAuction'); if(_ga)_ga.style.display=ENABLE_AUCTION?'':'none';}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_syncAucGroup); else _syncAucGroup();
 function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPoolMap, drops, prevMap){
   flows=flows||{};
   if(!(hotSector instanceof Set))hotSector=new Set();
