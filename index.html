@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-17 13:49</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,28 +96,13 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver" id="hTime">载入中…</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-17 13:49</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
   <button class="hbtn" id="btnHelp">策略依据</button>
   <button class="hbtn" id="btnSnap">对账闭环</button>
 </header>
-<script>
-/* 头部时间：动态显示本地时间（原为硬编码，导致永远停在旧日期） */
-(function(){
-  function p2(n){return String(n).length<2?'0'+n:''+n;}
-  function stamp(){
-    var d=new Date();
-    var s=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
-    var e=document.getElementById('hTime'); if(e)e.textContent=s;
-    document.title='A股实时选股智能体 · '+s;
-  }
-  stamp();
-  var b=document.getElementById('btnRun');
-  if(b)b.addEventListener('click',function(){setTimeout(stamp,2000);});
-})();
-</script>
 
 <div id="app">
   <!-- 左栏 -->
