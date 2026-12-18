@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-18 11:57</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-18 12:26</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-18 11:57</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-18 12:26</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1339,7 +1339,14 @@ function buildLowDip(cands, klines, drops, n){
     const fmc=(+s.nmc||0)/1e4;
     if(!(fmc>0))return;
     const pre=s._fbPre||null;
-    const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0));
+    // ★2026-12-18：盘中（非 9:25~9:29）且无锁定快照时，s.amount 已是全天成交额，
+    //   拿它当竞价额会把"全天换手12%"当成竞价换手 → 选出完全错误的票，故直接跳过
+    {const _d=new Date(),_hm=_d.getHours()*100+_d.getMinutes();
+     if(!pre&&!(_hm>=925&&_hm<=929))return;}
+    // ★2026-12-18：换手优先用「竞价成交额/流通市值」直算，不再优先取新浪 turnoverratio
+    //   （该字段 9:25 后常未及时刷新为竞价换手 → 擦边票被误挡，如 12-17 格尔软件 0.72%、12-18 峨眉山Ａ 0.74%）
+    const amtR=(pre&&pre.amtR!=null)?pre.amtR
+      :((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turnoverratio||0));
     const aucAmt=(pre&&pre.aucAmt!=null)?pre.aucAmt:(amtR*fmc*100);
     if(!isFinite(aucAmt)||aucAmt<3000)return; // 竞价额≥3000万
     if(!(amtR>=0.7))return;                   // 竞价换手≥0.7%（2026-12-16 由 0.5% 上调：473日 日均 +1.88%→+2.39%、胜率 58%→63%、回撤 −23%→−18%）
@@ -1878,7 +1885,7 @@ async function run(){
       $('#pAuction').insertAdjacentHTML('afterbegin','<div class="empty" style="color:var(--orange);border-bottom:1px dashed var(--orange)">今日无合格首选票 · <b>首选空仓</b>；下方为<b>备选</b>（近200日：备选74天 封板60.8%、合计139天 67.6%）。<details class="dtl"><summary>首选四档 / 备选十层规则</summary><div><b>首选</b>（任一档）：<b>①首板档</b> 昨日首板 + 10日涨幅15%~45% + 竞价换手≥0.70% + 竞价额≥1500万 + 市值≤80亿；<b>②二连板档</b> 昨日2连板 + 高开4.3%~5.7% + 竞价换手≥1.2% + 市值40~80亿；<b>③高位连板档</b> 昨日≥3连板 + 竞价换手≥0.70% + 竞价额≥3000万；<b>④高置信档</b> 10日涨幅35%~45% + 竞价换手≥0.35% + 高开≤5.3% + 昨量比≥0.7。<br><b>备选</b>（首选空仓日按序取，同层取综合分最高）：①L1温和高开承接 2.4%~3.7% + 换手≥1.0% + 额≥2000万 + 开盘贴60日高≥-3% + 市值≤110亿（35天 60.0%）；②缩量二板 昨2连板 + 昨量比&lt;1.0 + 高开4.3%~5.7% + 换手≥1.0% + 额≥2000万（11样本 90.9%）；③量比爆发 昨非连板 + 10日涨幅0~30% + 高开3.7%~5.7% + 换手≥0.35% + 量比≥2.0（31天 64.5%）；④未涨停补涨 昨未涨停 + 10日涨幅10%~45% + 高开4.0%~5.7% + 换手≥0.35% + 量比≥1.0 + 市值≤80亿（19天 57.9%）；⑤A高开有板 昨1~2连板 + 高开4.5%~5.7% + 换手≥0.25% + 额≥1000万（27天 59.3%）；⑥C大额低位 昨非连板 + 10日涨幅≤30% + 高开4.0%~5.7% + 换手≥0.25% + 额≥3000万（10天 40.0%）；⑦D二板量比 昨2连板 + 10日涨幅≤30% + 高开3.7%~5.7% + 换手≥0.25% + 量比≥1.5（4天 50.0%）；⑧H1 5.7%~6.3% + 换手≥1.5% + 市值≤110亿（14天 92.9%）；⑨H2 5.7%~7.2% + 换手≥1.5% + 昨收在振幅上沿≥90%（9天 77.8%）；⑩H3 6.9%~7.7% + 额≥5000万 + 开盘低于20日高≥3%（16天 81.2%）。<br>入池前提：高开2.4%~7.7%、竞价换手≥0.25%、市值≤110亿。</div></details></div>');
     $('#cG5').textContent=g5Picks.length+' / 3';
     $('#cLow').textContent=lowPicks.length+' / 2';
-    $('#pLow').innerHTML=lowPicks.length?lowPicks.map((p,i)=>lowCard(p,i+1,fbKlines[p.code])).join(''):'<div class="empty">今日<b>无低吸战法候选</b>：需「昨日未涨停且昨日跌幅≤9% + 剔除前天涨停且昨涨 −1.7%~1.7% + 竞价低开 −4.7%~0% + 竞价额≥3000万 + 竞价换手≥0.7% + dd&lt;3 + 剔除换手&gt;1.5%且dd&lt;−3」，按竞价额取 2 只；该档约 47% 的交易日无票，空仓属正常（换手门槛 0.7% 较严）。</div>';
+    $('#pLow').innerHTML=lowPicks.length?lowPicks.map((p,i)=>lowCard(p,i+1,fbKlines[p.code])).join(''):'<div class="empty">今日<b>无低吸战法候选</b>：需「昨日未涨停且昨日跌幅≤9% + 剔除前天涨停且昨涨 −1.7%~1.7% + 竞价低开 −4.7%~0% + 竞价额≥3000万 + 竞价换手≥0.7% + dd&lt;3 + 剔除换手&gt;1.5%且dd&lt;−3」，按竞价额取 2 只；该档约 47% 的交易日无票，空仓属正常（换手门槛 0.7% 较严）。<br><span style="color:#b45309">⚠ 若你是在 9:29 之后打开页面：此时快照没有 9:26 竞价锁定值，成交额已是全天口径，本板块会主动不出票（避免把全天换手当成竞价换手）。请在 9:25~9:29 打开/刷新页面获取当日名单。</span></div>';
     $('#pG5').innerHTML=g5Picks.length?g5Picks.map((p,i)=>goldenCard(p,i+1,fbKlines[p.code])).join(''):'<div class="empty">今日<b>无黄金5分钟候选</b>：需「竞价 -0.17%~2.7% + 竞价换手&gt;0.25% + 竞价额≥1000万 + 流通17~320亿」（主链路，只依赖新浪快照，必定可算）；另有增强过滤「9:15→9:25 量能&gt;3.5× + 竞价回落&lt;3pp」，逐笔取不到时自动降级放行并标注。<br>该档约 25/177 天无票，空仓属正常。</div>';
     // ★2026-12-14 口径自检折叠区：前7 的原始字段，便于与本地竞价文件/东财逐笔逐项比对
     (function(){
