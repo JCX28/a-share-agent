@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-17 13:49</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-18 11:52</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-17 13:49</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-18 11:52</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -2104,10 +2104,19 @@ async function aiPick(){
       }
     }catch(e1){
       if(usedFree)throw e1;
-      out.textContent='主通道两次均失败（'+String(e1&&e1.message||e1).slice(0,50)+'），自动切换免费通道，最多 90 秒…';
       usedFree=true;
-      r=await fetchAI('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',temperature:0.3,messages:[{role:'user',content:prompt}]})},90000);
-      if(!r.ok){const t=await r.text();throw new Error('免费通道 HTTP '+r.status+' '+t.slice(0,160));}
+      // ★2026-12-18：免费通道排队严重，原来等满 90 秒体验极差 → 改为 25 秒快速失败 + 1 次短重试（最坏约 51 秒）
+      const _fb=JSON.stringify({model:'openai',temperature:0.3,messages:[{role:'user',content:prompt}]});
+      let fe=null;
+      for(let k=0;k<2;k++){
+        try{
+          out.textContent=k?'免费通道排队中，快速重试…':'主通道失败，切换免费通道（最多 25 秒）…';
+          r=await fetchAI('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:_fb},25000);
+          if(!r.ok){const t=await r.text();throw new Error('免费通道 HTTP '+r.status+' '+t.slice(0,160));}
+          fe=null;break;
+        }catch(e){fe=e;if(k===0)await new Promise(z=>setTimeout(z,800));}
+      }
+      if(fe)throw fe;
     }
     const j=await r.json();
     const txt=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
@@ -2170,7 +2179,7 @@ async function aiPick(){
     const m=String(e&&e.message||e);
     out.className='status bad';
     out.textContent=/abort/i.test(m)
-      ? '调用失败：'+(usedFree?'90 秒内没有响应':'主通道两次 90 秒均无响应')+'（网络到该服务商不通、服务端排队，或请求被拦截）。'
+      ? '调用失败：'+(usedFree?'免费通道两次超时（共约 50 秒）——免费通道排队严重，建议改用「硅基流动」（注册送额度，稳定得多）':'主通道两次 90 秒均无响应')+'（网络到该服务商不通、服务端排队，或请求被拦截）。'
       : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
         ? '调用失败：浏览器跨域被拦截（CORS）。DeepSeek / 通义官方接口不支持网页直连，请切换到「硅基流动」或「Kimi」，或自建代理。'
         : '调用失败：'+m);
