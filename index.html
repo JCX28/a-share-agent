@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-18 23:26</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 00:33</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-18 23:26</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-19 00:33</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1206,6 +1206,16 @@ function g5BaseList(cands){
   return out.sort((a,b)=>(a.og-b.og)||(b.aucAmt-a.aucAmt));   // 开幅升序（越低开越优先）
 }
 function buildGolden5(cands, klines, drops, n){
+// ★2026-12-19 P2/P0 时间闸（与低吸 fail-closed 对齐）：
+//   P2「9:25 前」：竞价未结束，vAll/g20/dd 全是半成品（逐笔末条 <09:25:00），出了也是错票；
+//   P0「>9:29 且无 9:26 锁定」：turnoverratio/amount 已是全天累计口径，第③关「额≥1000万」、第④关「换手>0.25%」
+//      形同虚设（候选池会从 25~30 只放大到几百只），只剩 og 升序在起作用 → 不再出票。
+//   9:25~9:29 内仍按竞价口径正常出票（即使暂无 pre，amount 此时就是竞价成交额）。
+const _g5now=new Date(), _g5hm=_g5now.getHours()*100+_g5now.getMinutes();
+const _g5anyPre=(cands||[]).some(s=>s&&s._fbPre);
+if(_g5hm<925){window.__G5BLOCK='pre925';return [];}
+if(_g5hm>929&&!_g5anyPre){window.__G5BLOCK='nopre';return [];}
+window.__G5BLOCK='';
   const base=g5BaseList(cands);
   const items=[];
   base.forEach(x=>{
@@ -1843,7 +1853,7 @@ async function run(){
     // ★2026-12-14：9:26 锁定池大小 + 未刷新票数（锁定已改为全市场过门槛，不再依赖 Top60/Top40 粗池）
     src.push('<li>9:26 锁定池 <b>'+(window.__G5LOCKN||0)+'</b> 只'+
       (window.__G5STALE&&window.__G5STALE.stale?`（另有 <b>${window.__G5STALE.stale}</b> 只快照未刷新已跳过）`:'')+
-      ((window.__G5LOCKN?'':'（未锁定：非 9:25~9:29 时点或快照未就绪，本次为盘中实时重算）'))+'</li>');
+      ((window.__G5LOCKN?'':'（未锁定：非 9:25~9:29 时点或快照未就绪 → 本次<b>不出票</b>）'))+'</li>');
     g5Picks.forEach(p=>{const f=flows[p.code]; if(f)p.flow=f;});
     // ★2026-12-02 当日大涨「可以」包含黄金5分钟的票（用户要求去掉两者互斥）；
     //   仅保留与「竞价强势」的去重（该板块当前已下线，开关恢复后仍按原规则只排除竞价强势票）
@@ -1890,7 +1900,10 @@ async function run(){
     $('#cG5').textContent=g5Picks.length+' / 3';
     $('#cLow').textContent=lowPicks.length+' / 2';
     $('#pLow').innerHTML=lowPicks.length?lowPicks.map((p,i)=>lowCard(p,i+1,fbKlines[p.code])).join(''):'<div class="empty">今日<b>无低吸战法候选</b>：需「昨日未涨停且昨日跌幅≤7.7% + 剔除前天涨停且昨涨 −1.77%~1.77% + 竞价低开 −4.7%~0% + 竞价额≥1700万 + 竞价换手≥0.67% + dd&lt;3 + 剔除换手&gt;1.5%且dd&lt;−3」，排序＝dd缺失置后→换手≥0.9%优先→竞价额降序，取 2 只；该档约 35% 的交易日无票，空仓属正常（换手门槛 0.67% 较严）。<br><span style="color:#b45309">⚠ 若你是在 9:29 之后打开页面：此时快照没有 9:26 竞价锁定值，成交额已是全天口径，本板块会主动不出票（避免把全天换手当成竞价换手）。请在 9:25~9:29 打开/刷新页面获取当日名单。</span></div>';
-    $('#pG5').innerHTML=g5Picks.length?g5Picks.map((p,i)=>goldenCard(p,i+1,fbKlines[p.code])).join(''):'<div class="empty">今日<b>无黄金5分钟候选</b>：需「竞价 -0.17%~2.7% + 竞价换手&gt;0.25% + 竞价额≥1000万 + 流通17~320亿」（主链路，只依赖新浪快照，必定可算）；另有增强过滤「9:15→9:25 量能&gt;3.5× + 竞价回落&lt;3pp」，逐笔取不到时自动降级放行并标注。<br>该档约 25/177 天无票，空仓属正常。</div>';
+    $('#pG5').innerHTML=g5Picks.length?g5Picks.map((p,i)=>goldenCard(p,i+1,fbKlines[p.code])).join(''):(window.__G5BLOCK?'<div class="empty">'+(window.__G5BLOCK==='pre925'
+?'⏳ 现在还没到 9:25，集合竞价尚未结束，本板块的成交额/换手/量能全部无法确认，<b>主动不出票</b>。请等 9:25 竞价撮合完成、在 9:26~9:29 重新执行或刷新。'
+:'⛔ 已过 9:29 且本地没有当日 9:26 锁定快照 → 此时快照里的换手/成交额已变成<b>全天累计</b>，用它冒充竞价额会把门槛打穿（候选池放大到几百只），故<b>主动停止出票</b>，与低吸战法一致。请在明日 9:26~9:29 打开页面。')
++'</div>':'<div class="empty">今日<b>无黄金5分钟候选</b>：需「竞价 -0.17%~2.7% + 竞价换手&gt;0.25% + 竞价额≥1000万 + 流通17~320亿」（主链路，只依赖新浪快照，必定可算）；另有增强过滤「9:15→9:25 量能&gt;3.5× + 竞价回落&lt;3pp」，逐笔取不到时自动降级放行并标注。<br>该档约 25/177 天无票，空仓属正常。</div>');
     // ★2026-12-14 口径自检折叠区：前7 的原始字段，便于与本地竞价文件/东财逐笔逐项比对
     (function(){
       const _dg=window.__G5DIAG||[];
@@ -1913,7 +1926,7 @@ async function run(){
         '<th style="padding:2px 5px">vAll</th><th style="padding:2px 5px">g20</th><th style="padding:2px 5px">dd</th>'+
         '<th style="padding:2px 5px">score</th></tr>'+h+'</table></div></details>';
     })();
-    if(_fbLive){
+    if(_fbLive&&!window.__G5BLOCK){
       const _w='<div class="empty" style="color:var(--orange);border-bottom:1px dashed var(--orange)">当前不是 9:26 竞价时点，且本地没有当日锁定的候选池 → 下方名单按<b>盘中累计换手/成交额</b>重算，仅作回看，不等于 9:26 的候选。</div>';
       $('#pG5').insertAdjacentHTML('afterbegin',_w);
     }
