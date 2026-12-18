@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-18 22:54</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-18 22:55</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-18 22:54</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-18 22:55</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1833,7 +1833,7 @@ async function run(){
     // 黄金5分钟（竞价放量）：开0~2.7% + 竞价换手>0.25% + 9:15→9:25 量能>3.5× → 前7 → 加权×2取3
     let g5Top7=buildGolden5(fbShort, fbKlines, _drops, 7);   // ★取前7：供 AI 候选池（补位/超跌并入依赖 slice(3,7)）
     let g5Picks=g5Top7.slice(0,3);                          // 面板只展示前3
-    // ★2026-12-16 新增「低吸战法」：昨日未涨停且昨日跌幅≤9% + 低开 -4.7%~0% + 竞价额≥3000万 + 换手≥0.67% + dd<3，按竞价额取 2 只
+    // ★2026-12-16 新增「低吸战法」（2026-12-18 门槛改为 昨跌≤7.7% + 竞价额≥1700万）：昨日未涨停且昨日跌幅≤7.7% + 剔除前涨停昨涨±1.77% + 低开 -4.7%~0% + 竞价额≥1700万 + 换手≥0.67% + dd<3，按竞价额取 2 只
     let lowPicks=buildLowDip(fbShort, fbKlines, _drops, 2);
     if(window.__G5CUT87&&window.__G5CUT87.length)src.push('<li><span class="bad">✗</span> 近10日涨幅&gt;87% 剔除 <b>'+window.__G5CUT87.length+'</b> 只（'+window.__G5CUT87.join('、')+'，选前7前剔除）</li>');
     // ★2026-12-14：9:26 锁定池大小 + 未刷新票数（锁定已改为全市场过门槛，不再依赖 Top60/Top40 粗池）
