@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 00:33</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 00:35</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-19 00:33</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-19 00:35</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -917,7 +917,7 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     const _dr=drops&&drops[s.code];
     // ★2026-12-15 修单位：q925(手)×100=股 → ×价=元；nmc 是「万元」，须 ×1e4 换成元，否则偏大 1e4 倍
     const _auT=(_dr&&_dr.q925>0&&_dr.p925>0&&+s.nmc>0)?(_dr.q925*100*_dr.p925/((+s.nmc)*1e4)*100):null;
-    const amtR=(_auT!=null)?_auT:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0)); // 竞价换手率(竞价成交额/流通市值，9:26可得)
+    const amtR=(_auT!=null)?_auT:((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turnoverratio||0));  // ★2026-12-19 P1 直算优先 // 竞价换手率(竞价成交额/流通市值，9:26可得)
     if(amtR!=null)s._amtR=amtR;                                   // 卡片展示用（盘中重跑也显示竞价口径）
     const fmc=(+s.nmc||0)/1e4; // 流通市值(亿)；新浪 nmc 单位万元
     // ★竞价成交额(万元) = 竞价换手率% × 流通市值(亿) × 100（与 tushare stk_auction.amount 实测一致：0.52%×110亿=5720万）
@@ -1197,8 +1197,8 @@ function g5BaseList(cands){
     if(og==null||!isFinite(og)||!(og>=-0.17&&og<2.7))return;
     const fmc=(+s.nmc||0)/1e4;
     if(!(fmc>=17&&fmc<=320))return;
-    const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0));
-    const aucAmt=pre?pre.aucAmt:(amtR*fmc*100);
+    const amtR=(pre&&pre.amtR!=null)?pre.amtR:((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turnoverratio||0));  // ★2026-12-19 P1 直算优先（原为 turnoverratio 优先），与低吸同口径
+    const aucAmt=(pre&&pre.aucAmt!=null)?pre.aucAmt:((+s.amount>0)?(+s.amount/1e4):(amtR*fmc*100));  // ★2026-12-19 P1 有真实成交额就直接用，不再用「换手率×市值」反算
     if(!isFinite(aucAmt)||aucAmt<1000)return;
     if(!(amtR>0.25))return;
     out.push({s,og,aucAmt,amtR});
@@ -1273,7 +1273,7 @@ function auctionCard(p, rank, km){
   const ogNum=(+p.open&&+p.settlement)?((+p.open/+p.settlement-1)*100):0;
   const openGap=ogNum.toFixed(1);
   const vr=km?(km.vrY!=null?km.vrY:km.vr):NaN;   // 昨日量比（恒不含今日，无前视）
-  const _amtR=(p._amtR!=null)?p._amtR:((+p.turnoverratio||0)||((+p.amount&&+p.nmc)?(+p.amount/(p.nmc*1e4)*100):0));
+  const _amtR=(p._amtR!=null)?p._amtR:((+p.amount>0&&+p.nmc>0)?(+p.amount/(p.nmc*1e4)*100):(+p.turnoverratio||0));
   const _aucAmt=_amtR*((+p.nmc||0)/1e4)*100;      // 竞价成交额(万元)
   const _c10=(km&&km.chg10!=null)?km.chg10:null;   // 前10日涨幅(昨收/10日前收盘，9:26可知)
   const _vrY=(km&&km.vrY!=null)?km.vrY:(km?km.vr:0); // 昨日量比（盘中已回退到昨日）
@@ -1321,7 +1321,7 @@ function auctionCard(p, rank, km){
       <div class="br"><div class="k">现涨幅</div><div class="v">${pct}%</div></div>
       ${km?`<div class="br"><div class="k">昨量比</div><div class="v" style="color:${_vrY>=0.7?'var(--red)':'var(--text)'}">${fmtW(_vrY)}</div></div>`:''}
       <div class="br"><div class="k">主力净流入</div><div class="v" style="color:${p.flow>0?'var(--red)':p.flow<0?'var(--green)':'var(--text)'}">${p.flow?fmtB(p.flow)+'亿':'—'}</div></div>
-      <div class="br"><div class="k">换手率</div><div class="v" style="color:${_amtR>=0.70?'var(--red)':'var(--text)'}">${fmtW(+p.turnoverratio)}%</div></div>
+      <div class="br"><div class="k">换手率</div><div class="v" style="color:${_amtR>=0.70?'var(--red)':'var(--text)'}">${fmtW(_amtR)}%</div></div>
       ${p.hybk?`<div class="br"><div class="k">板块</div><div class="v">${p.hybk}</div></div>`:''}
     </div>
     <div class="why">${niche}${sealed?'今日已封死涨停，盘中剔除炸板票后的强势确认；':'该股盘中未封板或已从高点回落，属于高风险博弈，追入须谨慎'}配合市场情绪乘数锁定强弱（课程22/31/32 人气·资金）。<br><span style="color:#991b1b">⚠ 竞价/情绪推演仅供研究，非投资建议。</span></div>
@@ -1612,7 +1612,8 @@ async function run(){
     //     真实折算系数中位 12.15（原用 11，基本吻合）；但首根5分钟含 9:30~9:35 未来信息，旧回测收益被高估
     //     （同池 拟合 首选封板54%/+1.73% → 真实 54%/+0.34%）。真实口径下 0.18~0.22% 档最差（封板14%/-0.45%），
     //     故硬门槛由 0.20% 收紧到 0.25%：首选 54%→59%、+0.34%→+0.85%；合计 48%→56%、+0.67%→+1.00%。
-    const _aucAmtR=s=>(+s.turnoverratio||0)||((+s.amount&&+s.nmc)?(+s.amount/(s.nmc*1e4)*100):0);
+    // ★2026-12-19 P1：改为「竞价额直算优先」——9:26 时 s.amount 就是竞价成交额；turnoverratio 9:25 后常不刷新（12-18 低吸已因此误挡 格尔软件 0.72%、峨眉山Ａ 0.74%）；amount=0（9:25 前未撮合）才回退 turnoverratio，用于判 stale
+const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turnoverratio||0));
     let auctionCands=stocks.filter(s=>{const l=detectLimitPct(s.name);
       const og=(+s.open&&+s.settlement)?((+s.open/+s.settlement-1)*100):0;
       const fmc=(+s.nmc||0)/1e4;
@@ -1661,7 +1662,7 @@ async function run(){
       // ★2026-12-14 锁定前时效校验：若「可能未刷新」的票占比 >3%，说明快照整体还没就绪，本次不锁存
       const _stalePct=_stale.length/Math.max(1,_stale.length+fbShort.length);
       if(_hmNow>=925&&_hmNow<=929.5&&fbShort.length&&_stalePct<=0.03){
-        fbLockSet(fbShort.map(s=>({code:s.code,og:_ogOf(s),amtR:_aucAmtR(s),aucAmt:_aucAmtR(s)*((+s.nmc||0)/1e4)*100})));
+        fbLockSet(fbShort.map(s=>({code:s.code,og:_ogOf(s),amtR:_aucAmtR(s),aucAmt:((+s.amount>0)?(+s.amount/1e4):_aucAmtR(s)*((+s.nmc||0)/1e4)*100)})));
         window.__G5LOCKN=fbShort.length;
       }else{
         _fbLive=true;
