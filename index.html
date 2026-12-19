@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 10:57</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 16:41</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-19 10:57</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-19 16:41</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -143,7 +143,7 @@
           <option value="https://text.pollinations.ai/openai|openai">免费体验·无需 Key（可能限流）</option>
           <option value="https://api.moonshot.cn/v1/chat/completions|moonshot-v1-8k">Kimi（需 Key）</option>
         </select></div>
-      <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 选 1 只</button>
+      <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 给候选排序</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
       <div class="status" id="aiOut">候选规则：前3中若有「扣5分/剔除」的票先剔除、按序从前7补足3只；前7里的「超跌平开修复」票再额外并入；近10日涨幅&gt;87% 在选前7时已剔除。默认硅基流动（需填 Key）；Key 只存本机浏览器。</div>
     </div>
@@ -2182,25 +2182,32 @@ async function aiPick(){
       aiToast('全部候选触发严重异动，建议空仓');return;
     }
     scores.sort((a,b)=>b.score-a.score);
-    let pickCode=scores.length?scores[0].code:String((obj.rank&&obj.rank[0])||obj.code||'').replace(/\D/g,'');
-    if(pickCode&&pickCode.length<6)pickCode=pickCode.padStart(6,'0');
-    let hit=list.find(e=>e.p.code===pickCode);
-    if(!hit&&obj.name)hit=list.find(e=>(e.p.name||'').trim()===String(obj.name).trim());
-    const nm=hit?(hit.p.name||''):(obj.name||'');
-    const scoreTxt=scores.map(s=>{const e=list.find(x=>x.p.code===s.code);return (e?e.p.name:s.code)+' '+s.score;}).join(' / ');
+    // ★2026-12-19：改为输出完整 AI 排序榜（原来只突出首选 + 一行分数）
+    const _rated=new Set(scores.map(s=>s.code));
+    const _un=list.filter(e=>!_rated.has(e.p.code));
+    const _aiOg=e=>(e&&e.p&&e.p.settlement&&+e.p.open)?((+e.p.open/+e.p.settlement-1)*100).toFixed(2)+'%':'';
+    const _row=(rk,code,name,score,grp,og,first,miss)=>`<div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;${first?'font-weight:600;color:var(--red)':''}${miss?';color:#98a2b3':''}"><span style="width:14px;flex:none;color:#98a2b3">${rk}</span><span style="flex:none">${name}</span><span style="flex:none;color:#98a2b3;font-size:11px">${code}</span><span style="margin-left:auto;flex:none">${score}</span><span style="flex:none;width:104px;text-align:right;color:#98a2b3;font-size:11px">${grp}${og?' · '+og:''}</span></div>`;
+    let _rows='';
+    scores.forEach((x,i)=>{
+      const e=list.find(y=>y.p.code===x.code);
+      _rows+=_row(i+1,x.code,e?(e.p.name||''):'',x.score+'分',e?e.grps.join('+'):'',_aiOg(e),i===0,false);
+    });
+    _un.forEach((e,i)=>{
+      _rows+=_row(scores.length+i+1,e.p.code,e.p.name||'','—',e.grps.join('+'),_aiOg(e),false,true);
+    });
     out.className='status';
-    out.innerHTML='<b style="color:var(--red)">AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）</b>'+
-      (usedFree?' <span style="color:#6b7280">· 免费通道</span>':'')+
-      (hit?(' · 所属组 '+hit.grps.join('+')+(hit.p.settlement&&+hit.p.open?(' · 开幅 '+((+hit.p.open/hit.p.settlement-1)*100).toFixed(2)+'%'):'')):'')+
-      (scoreTxt?'<br><span style="color:#6b7280">评分：'+scoreTxt+'</span>':'')+
-      (ruleAdj?'<br><span style="color:#6b7280">已应用规则修正：承接型炸板 −2 / 出货型炸板 −5</span>':'')+
-      (devAdj?'<br><span style="color:#6b7280">已应用异动风控：10日偏离≥87% 或 30日偏离≥150% → 封顶50</span>':'')+
-      (devDrop.length?'<br><span style="color:#6b7280">严重异动剔除：'+devDrop.join('、')+'</span>':'')+
-      (supNote?'<br><span style="color:#6b7280">'+supNote+'</span>':'')+
-      '<br><span style="color:#374151">'+(obj.reason||'')+'</span>';
-    aiToast('AI 首选：'+nm+'（'+(hit?hit.p.code:pickCode)+'）');
+    out.innerHTML='<b style="color:var(--red)">AI 排序（已评分 '+scores.length+' / 候选 '+list.length+'）</b>'+
+    (usedFree?' <span style="color:#6b7280">· 免费通道</span>':'')+
+    '<div style="margin-top:6px;line-height:1.75">'+_rows+'</div>'+
+    (ruleAdj?'<div style="color:#6b7280;font-size:11px">已应用规则修正：承接型炸板 −2 / 出货型炸板 −5</div>':'')+
+    (devAdj?'<div style="color:#6b7280;font-size:11px">已应用异动风控：10日偏离≥87% 或 30日偏离≥150% → 封顶 50</div>':'')+
+    (devDrop.length?'<div style="color:#6b7280;font-size:11px">严重异动剔除：'+devDrop.join('、')+'</div>':'')+
+    (supNote?'<div style="color:#6b7280;font-size:11px">'+supNote+'</div>':'')+
+    '<div style="color:#374151;margin-top:4px">'+(obj.reason||'')+'</div>';
+    const _top=list.find(e=>e.p.code===(scores[0]&&scores[0].code));
+    aiToast('AI 排序完成：第1名 '+(_top?(_top.p.name||''):(scores[0]?scores[0].code:''))+'（共 '+scores.length+' 只）');
     document.querySelectorAll('.pick').forEach(el=>el.style.outline='');
-    if(hit){const nm=(hit.p.name||'').trim();document.querySelectorAll('.pick').forEach(el=>{if(nm&&el.textContent.includes(nm))el.style.outline='2px solid var(--red)';});}
+    if(_top){const _tn=(_top.p.name||'').trim();document.querySelectorAll('.pick').forEach(el=>{if(_tn&&el.textContent.includes(_tn))el.style.outline='2px solid var(--red)';});}
   }catch(e){
     const m=String(e&&e.message||e);
     out.className='status bad';
