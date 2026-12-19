@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 16:41</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 17:28</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-19 16:41</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-19 17:28</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -136,8 +136,8 @@
       <button class="hbtn" id="btnPasteKey" style="width:100%;margin-top:6px">从剪贴板粘贴 Key</button>
       <div class="ctrl"><label>模型</label>
         <select id="aiModel" style="width:220px">
-          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Flash">硅基流动·DeepSeek-V4-Flash（默认 · 更快）</option>
-          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Pro">硅基流动·DeepSeek-V4-Pro（最强 · 较贵）</option>
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Flash">硅基流动·DeepSeek-V4-Flash（更快 · 便宜）</option>
+          <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V4-Pro" selected>硅基流动·DeepSeek-V4-Pro（默认 · 最强 · 较贵）</option>
           <option value="https://api.siliconflow.cn/v1/chat/completions|deepseek-ai/DeepSeek-V3.2">硅基流动·DeepSeek-V3.2（均衡 · 便宜）</option>
           <option value="https://api.siliconflow.cn/v1/chat/completions|zai-org/GLM-5.3">硅基流动·GLM-5.3（备选）</option>
           <option value="https://text.pollinations.ai/openai|openai">免费体验·无需 Key（可能限流）</option>
@@ -145,7 +145,7 @@
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 给候选排序</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">候选规则：前3中若有「扣5分/剔除」的票先剔除、按序从前7补足3只；前7里的「超跌平开修复」票再额外并入；近10日涨幅&gt;87% 在选前7时已剔除。默认硅基流动（需填 Key）；Key 只存本机浏览器。</div>
+      <div class="status" id="aiOut">候选规则：前3中若有「扣5分/剔除」的票先剔除、按序从前7补足3只；前7里的「超跌平开修复」票再额外并入；近10日涨幅&gt;87% 在选前7时已剔除。默认硅基流动 V4-Pro（最强档，需填 Key；超时自动降级）；Key 只存本机浏览器。</div>
     </div>
   </div>
 
@@ -2116,7 +2116,7 @@ async function aiPick(){
       //   并对「超时/网络错误」重试 1 次再降级；HTTP 4xx/5xx（Key 无效、余额不足、限流）不重试，直接报错
       const _hdr={'Content-Type':'application/json','Authorization':'Bearer '+key};
       // ★2026-12-18：加 max_tokens 上限（原来不设，模型会无限生成思考链 → 付费通道也常>90s）
-      const _body=JSON.stringify({model,temperature:0.3,max_tokens:900,messages:[{role:'user',content:prompt}]});
+      const _body=JSON.stringify({model,temperature:0.3,max_tokens:1400,messages:[{role:'user',content:prompt}]});
       for(let att=0;;att++){
         try{
           r=await fetchAI(url,{method:'POST',headers:_hdr,body:_body},60000);
