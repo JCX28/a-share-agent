@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 00:35</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-19 10:57</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-19 00:35</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-19 10:57</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1213,8 +1213,8 @@ function buildGolden5(cands, klines, drops, n){
 //   9:25~9:29 内仍按竞价口径正常出票（即使暂无 pre，amount 此时就是竞价成交额）。
 const _g5now=new Date(), _g5hm=_g5now.getHours()*100+_g5now.getMinutes();
 const _g5anyPre=(cands||[]).some(s=>s&&s._fbPre);
-if(_g5hm<925){window.__G5BLOCK='pre925';return [];}
-if(_g5hm>929&&!_g5anyPre){window.__G5BLOCK='nopre';return [];}
+if(_g5hm<925){window.__G5BLOCK='pre925';window.__G5CUT87=[];return [];}
+if(_g5hm>929&&!_g5anyPre){window.__G5BLOCK='nopre';window.__G5CUT87=[];return [];}
 window.__G5BLOCK='';
   const base=g5BaseList(cands);
   const items=[];
