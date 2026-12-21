@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-21 11:18</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-21 11:26</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-21 11:18</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-21 11:26</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -2261,13 +2261,25 @@ async function aiPick(){
     if(_top){const _tn=(_top.p.name||'').trim();document.querySelectorAll('.pick').forEach(el=>{if(_tn&&el.textContent.includes(_tn))el.style.outline='2px solid var(--red)';});}
   }catch(e){
     const m=String(e&&e.message||e);
-    out.className='status bad';
-    out.textContent=/abort/i.test(m)
-      ? '调用失败：'+(usedFree?'免费通道两次超时（共约 50 秒）——免费通道排队严重，建议改用「硅基流动」（注册送额度，稳定得多）':'主通道两次 90 秒均无响应')+'（网络到该服务商不通、服务端排队，或请求被拦截）。'
-      : (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)
-        ? '调用失败：浏览器跨域被拦截（CORS）。DeepSeek / 通义官方接口不支持网页直连，请切换到「硅基流动」或「Kimi」，或自建代理。'
-        : '调用失败：'+m);
-    aiToast(out.textContent,true);
+    // ★2026-12-21：AI 不可用时用本地规则排序兜底（Pollinations 免费层 45 秒/次），保证永远有结果
+    let _wr='AI 通道不可用';
+    if(/402|FREE_LIMIT|free limit/i.test(m))_wr='Pollinations 免费额度限制（45 秒/次）';
+    else if(/abort|timeout|超时/i.test(m))_wr='AI 请求超时';
+    else if(/Failed to fetch|NetworkError|Load failed/i.test(m))_wr='浏览器跨域或网络被拦截';
+    else if(/HTTP 40[13]/.test(m))_wr='Key 无效或无权限';
+    const _arr=(list||[]).slice().sort((a,b)=>{
+      const A=a.p||{},B=b.p||{};
+      const sa=(A.sc!=null?+A.sc*100:0)+(A.amtR!=null?+A.amtR*10:0)+(+(A.aucAmt||0))/1e4;
+      const sb=(B.sc!=null?+B.sc*100:0)+(B.amtR!=null?+B.amtR*10:0)+(+(B.aucAmt||0))/1e4;
+      return sb-sa;
+    });
+    if(!_arr.length){out.className='status bad';out.textContent='调用失败：'+m;aiToast(out.textContent,true);return;}
+    out.className='status';
+    out.innerHTML='<b style="color:#b54708">⚠ '+_wr+' → 已切换本地规则排序</b>'+
+      '<div style="color:#6b7280;font-size:11px;margin:3px 0 6px">排序依据：黄金5分钟按 sc、低吸按「换手≥0.9% 优先→竞价额降序」合并重排；无 AI 加成，仅供参考</div>'+
+      _arr.map((e,i)=>{const P=e.p||{};return '<div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;'+(i===0?'font-weight:600;color:var(--red)':'')+'"><span style="width:14px;flex:none;color:#98a2b3">'+(i+1)+'</span><span style="flex:none">'+(P.name||'')+'</span><span style="flex:none;color:#98a2b3;font-size:11px">'+(P.code||'')+'</span><span style="margin-left:auto;flex:none">'+(P.sc!=null?('sc '+P.sc):(P.amtR!=null?('换手 '+P.amtR.toFixed(2)+'%'):''))+'</span><span style="flex:none;width:104px;text-align:right;color:#98a2b3;font-size:11px">'+(e.grps||[]).join('+')+'</span></div>';}).join('')+
+      '<div style="color:#6b7280;font-size:11px;margin-top:5px">原始错误：'+m.slice(0,150)+'</div>';
+    aiToast('AI 不可用，已按本地规则排序',true);
   }
 }
 async function aiTest(){
