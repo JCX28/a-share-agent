@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-21 15:26</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-21 15:30</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-21 15:26</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-21 15:30</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -153,6 +153,13 @@
   <!-- 右栏 -->
   <div class="col">
     <div class="card" id="loading"><div>正在拉取实时行情、计算指标、执行选股…</div><div class="bar" style="margin-top:8px"><i></i></div></div>
+    <div class="group" id="gAnalyze">
+      <div class="ghead"><span class="t-orange">我的持仓分析</span><span class="tagc orange">9:26 竞价参数 · 逐项评级</span></div>
+      <div class="ctrl"><label>持仓代码（逗号分隔）</label><input type="text" id="holdCodes" placeholder="600000 或 平安银行" style="width:170px"></div>
+      <button class="hbtn" id="btnHold" onclick="window.__saveHold()" style="width:100%;margin:2px 0 10px">保存并分析持仓</button>
+      <div id="pAnalyze"><div class="empty">在上方填入你已买入的股票代码（6 位数字，逗号分隔），点「保存并分析持仓」或执行选股，即可看到每只持仓的 9:26 竞价参数与强弱判断。</div></div>
+      <details class="dtl"><summary>评级标准与说明</summary><div>开幅=(今开−昨收)/昨收；竞价额与竞价换手均取 9:25 撮合数据（9:26 时东财 f6/f8 即为竞价口径）。评级：换手 ≥1.3% 强 / 0.8~1.3% 中 / &lt;0.8% 弱（315 天分档：0.67~0.8 档日均+1.61%、1.0~1.3 档+3.27%）；竞价额 ≥5000 万强 / 1700~5000 万中；开幅 ≤0.5% 强（越接近平开越好）；10 日涨幅 &gt;40% 标注高位风险。数据仅用于辅助判断，不构成买卖建议。</div></details>
+    </div>
     <div class="group" id="gAuction">
       <div class="ghead"><span class="t-orange">竞价 · 强势确认（盘中剔除炸板）</span><span class="tagc orange" id="cAuction">0 / 2</span></div>
       <div class="picks" id="pAuction"><div class="empty">等待运行</div></div>
@@ -178,13 +185,6 @@
       <div class="picks" id="pLow"><div class="empty">等待运行</div></div>
       <div class="note">口径：<b>昨日未涨停</b>（昨涨 &lt;9.7%）且<b>昨日跌幅 ≤7.7%</b>（剔除深跌次日接飞刀）+ 剔除<b>「前天涨停且昨日涨 −1.77%~1.77%」</b>（首板后次日横盘＝无接力资金）+ 竞价<b>低开 −4.7%~0%</b> + 竞价额 <b>≥1700 万</b> + 竞价换手 <b>≥0.67%</b> + 竞价回落 <b>dd&lt;3pp</b>（逐笔取不到时放行并标注）+ 剔除<b>「换手&gt;1.5% 且 dd&lt;−3pp」</b>（假强势：爆量却末段派发）+ 剔除 ST。排序＝dd缺失置后 → <b>换手≥0.9% 优先</b> → 竞价额降序，取 2 只。买点=9:25 集合竞价成交价，目标当日收盘。<br>逻辑：昨日不强、今日低开但竞价被大额资金抢筹 → 当日修复，不依赖封板（摸板率仅约 16%）。</div>
       <details class="dtl"><summary>回测依据（无前视）</summary><div><b>基准（473 日，本地全市场竞价明细）</b>：换手 ≥0.7% 时覆盖 250 天（53%）、日均 +2.58%、日胜率 64%、相对最大回撤 −21.0%、与黄金5分钟候选池重叠仅 2%。<br><b>换手门槛对照（421 日特征缓存样本，其余规则相同）</b>：0.55% → +2.00%/胜60%/回撤−25%；0.60% → +2.36%/64%/−21%；0.65% → +2.49%/65%/−21%；<b>0.67%（现用）→ +2.52%/64%/−21%/t=7.03/覆盖270天</b>；0.70% → +2.59%/64%/<b>−26%</b>/覆盖252天；0.75% → +2.70%/66%/−30%。<br><b>结论</b>：0.70% 日均高 0.07pp（噪声级），但回撤深 5pp、少覆盖 18 天；0.67% 几乎同等收益、回撤更小、覆盖更多，且能接住 0.67~0.70% 的擦边票（如 12-17 格尔软件 0.72%、12-18 峨眉山Ａ 0.74% 本地合格但被 0.7 门槛卡住）。<br><b>横盘剔除区间对照（421 日，其余规则相同）</b>：±1.7% → +2.52%/270天/t=7.03；<b>±1.77%（现用）→ 覆盖 268 天、前2等权 +2.53%、第1名 +2.58%/胜61%、回撤 −21%</b>；±2.0% → +2.50%/264天/回撤−21%/t=6.88；±2.5% → +2.39%/252天/回撤−25%。<br><b>「排序第1名」与边界降权实验（268 天，±1.77 口径）</b>：第1名 +2.58%/胜61%，略高于前2等权 +2.53%，说明「按竞价额降序」方向正确；7 种「靠近边界→降权靠后」方案（昨涨×0.6/×0.2、换手&lt;0.75×0.6、竞价额&lt;4500万×0.6、开幅&gt;−0.4×0.6、三类边界×0.5）换首仅 0~4 天、结果差异 ≤0.06pp，全部无效——日均仅 1.39 只候选、62% 的交易日只有 1 只，排序无处施展。第1名中「昨涨 1.77~2.2」这一贴近边界的档只有 5 天、却是最强档（+5.38%），不支持把边界票降权。第1名真正有差异的是流动性：竞价额&lt;4500 万时 +1.69%（≥4500 万 188 天 +2.96%）、换手&lt;0.75% 时 +1.87%（202 天 +2.81%），但降权在单候选日无法生效，强提门槛又会砍覆盖与分散度，故不加。<br><b>剔除规则效果（473 日，逐步叠加）</b>：原始（换手≥0.5）日均 +1.74%/回撤 −27%；剔除昨跌&gt;9% → +1.88%/−23%；换手提到 0.7% → +2.39%/−18%；剔除「前天涨停且昨 −1.7~1.7%」→ +2.46%/−23%；剔除「换手&gt;1.5% 且 dd&lt;−3」→ <b>+2.58%/−21%</b>（该 13 票 票均仅 +0.11%、含中嘉博创 −8.13%）。<br><b>竞价额 / 昨跌门槛（2026-12-18 上线，484 日对照，其余规则相同）</b>：现行旧口径（额3000万·昨跌≥−9%）→ +2.61%/272天/t=7.24；仅额→1700万 → +2.32%/321天/t=7.69；仅昨涨≥−7.7% → +2.64%/265天/t=7.23（−9~−7.7 档仅 16 票、+1.71%，噪声级）；<b>两项合并（现用）→ +2.36%/314天/胜65%/回撤−21%/t=7.78</b>，覆盖 +42 天（+15%）。新增的 1700~3000 万档 140 票票均 +1.38%/胜57%（偏弱但仍正收益，按额降序多排第 2 位或排不进前 2）。取舍：用 0.25pp 日均换 15% 出票频率，回撤不变、t 值为历史最高。<br><b>排序方案（2026-12-18 上线「换手≥0.9% 优先」，484 日 / 314 天 / 497 票次）</b>：竞价额降序 → 第1名 +2.51%/前2 +2.36%/t=7.78；<b>换手≥0.9% 优先（现用）→ 第1名 +2.68%/胜62%/前2 +2.34%/回撤−21%/t=7.68</b>；换手≥1.0% 优先 → +2.62%/+2.34%；dd 升序 → +2.27%/+2.31%；低开越浅越优先 → +2.15%/+2.35%；昨涨越大越优先 → +2.39%/+2.38%。全部排序键差异都在 ±0.2pp 内。增量只来自 24 天首名互换（7.6%：均值 +1.42pp、17 好 7 坏，t≈0.85 不显著）；2 只候选日组合完全不变，故<b>前2 日均基本持平</b>，改动实际意义是「谁是首选」，不是「买到更好的票」。<br><b>换手分档（票均，单调）</b>：0.67~0.80% → +1.61%/胜57%；0.80~1.00% → +2.34%/60%；1.00~1.30% → +3.27%/70%；≥1.30% → +3.32%/65%。且非小市值代理（两档中位市值 48 亿 vs 43 亿）。子集「换手≥1.0% 且 额≥3000万」= 101 天/前2 +3.74%/胜73%/回撤−11%，但只覆盖 32% 交易日，未采用。<br><b>风险</b>：41% 的票亏损，单票最差 −16.6%；未计滑点，按竞价价全额成交假设。<b>不是稳赚，须按纪律止损。</b></div></details>
-    </div>
-    <div class="group" id="gAnalyze">
-      <div class="ghead"><span class="t-orange">我的持仓分析</span><span class="tagc orange">9:26 竞价参数 · 逐项评级</span></div>
-      <div class="ctrl"><label>持仓代码（逗号分隔）</label><input type="text" id="holdCodes" placeholder="600000,000001" style="width:170px"></div>
-      <button class="hbtn" id="btnHold" onclick="window.__saveHold()" style="width:100%;margin:2px 0 10px">保存并分析持仓</button>
-      <div id="pAnalyze"><div class="empty">在上方填入你已买入的股票代码（6 位数字，逗号分隔），点「保存并分析持仓」或执行选股，即可看到每只持仓的 9:26 竞价参数与强弱判断。</div></div>
-      <details class="dtl"><summary>评级标准与说明</summary><div>开幅=(今开−昨收)/昨收；竞价额与竞价换手均取 9:25 撮合数据（9:26 时东财 f6/f8 即为竞价口径）。评级：换手 ≥1.3% 强 / 0.8~1.3% 中 / &lt;0.8% 弱（315 天分档：0.67~0.8 档日均+1.61%、1.0~1.3 档+3.27%）；竞价额 ≥5000 万强 / 1700~5000 万中；开幅 ≤0.5% 强（越接近平开越好）；10 日涨幅 &gt;40% 标注高位风险。数据仅用于辅助判断，不构成买卖建议。</div></details>
     </div>
     <div class="group" id="gIntra">
       <div class="ghead"><span class="t-orange">T+1选股大涨 · 平开低吸</span><span class="tagc orange" id="cIntra">0 / 2</span></div>
@@ -2664,14 +2664,43 @@ function analyzeHoldings(){
   const box=$('#pAnalyze'); if(!box)return;
   const el=$('#holdCodes'); if(el&&!el.value)el.value=localStorage.getItem('holdCodes')||'';
   const txt=(el&&el.value)||localStorage.getItem('holdCodes')||'';
-  const codes=txt.split(/[,，\s]+/).map(x=>x.trim()).filter(x=>/^\d{6}$/.test(x));
-  if(!codes.length){box.innerHTML='<div class="empty">请输入 6 位股票代码（逗号分隔），例如 600000,000001。</div>';return;}
-  box.innerHTML='<div class="empty">正在获取持仓行情…</div>';
+  const tokens=txt.split(/[,，、;；\s]+/).map(x=>x.trim()).filter(Boolean);
+  if(!tokens.length){box.innerHTML='<div class="empty">请输入股票代码或名称（逗号分隔），例如 600000,平安银行。</div>';return;}
+  box.innerHTML='<div class="empty">正在解析名称并获取行情…</div>';
+  resolveHoldCodes(tokens,function(codes){
+    if(!codes.length){box.innerHTML='<div class="empty">未能识别：'+tokens.join('、')+'。请检查名称，或改用 6 位代码。</div>';return;}
+    _holdFetch(box,codes);
+  });
+}
+function resolveHoldCodes(tokens,cb){
+  const codes=[],need=[];
+  tokens.forEach(t=>{if(/^\d{6}$/.test(t))codes.push(t);else need.push(t);});
+  if(!need.length){cb(codes);return;}
+  let left=need.length; const extra=[];
+  need.forEach((nm,i)=>{
+    let done=false;
+    const fin=function(){if(done)return;done=true;if(--left===0)cb(codes.concat(extra));};
+    window['__HSUG'+i]=function(d){
+      try{
+        const L=(d&&d.QuotationCodeTable&&d.QuotationCodeTable.Data)||[];
+        const h=L.filter(x=>x&&/^\d{6}$/.test(String(x.Code||'')))[0];
+        if(h)extra.push(String(h.Code));
+      }catch(e){}
+      fin();
+    };
+    const sc=document.createElement('script');
+    sc.src='https://searchapi.eastmoney.com/api/suggest/get?input='+encodeURIComponent(nm)+'&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=3&cb=__HSUG'+i;
+    sc.onerror=fin; document.head.appendChild(sc); setTimeout(fin,6000);
+  });
+}
+function _holdFetch(box,codes){
   const secids=codes.map(c=>(/^6/.test(c)?'1.':'0.')+c).join(',');
   const url='https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids='+secids+'&fields=f12,f14,f2,f3,f6,f8,f17,f18,f21&cb=__HOLD';
   window.__HOLD=function(d){try{__renderHold(d,codes);}catch(e){console.warn('hold',e);box.innerHTML='<div class="empty">解析失败：'+e.message+'</div>';}};
-  clearTimeout(window.__HT); window.__HT=setTimeout(()=>{if(box.innerHTML.indexOf('正在获取')>=0)box.innerHTML='<div class="empty">取数超时（东财未响应），稍后重试。</div>';},9000);
-  const sc=document.createElement('script'); sc.src=url; sc.onerror=()=>{box.innerHTML='<div class="empty">行情接口请求失败。</div>';}; document.head.appendChild(sc);
+  clearTimeout(window.__HT); window.__HT=setTimeout(function(){if(box.innerHTML.indexOf('\u6b63\u5728')>=0)box.innerHTML='<div class="empty">取数超时（东财未响应），稍后重试。</div>';},9000);
+  const sc=document.createElement('script'); sc.src=url;
+  sc.onerror=function(){box.innerHTML='<div class="empty">行情接口请求失败。</div>';};
+  document.head.appendChild(sc);
 }
 function __renderHold(d,codes){
   const box=$('#pAnalyze'); if(!box)return;
