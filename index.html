@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-21 15:30</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-22 10:24</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-21 15:30</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-22 10:24</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1683,35 +1683,52 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
     // 竞价版块初筛：黄金5分钟（开0~2.7%）
     //   优先沿用当日 9:26 锁定的候选池（竞价口径），没有锁定则现场粗筛（盘中首次打开时会提示"非9:26时点"）
     const _fbLock=fbLockGet();
-    let fbShort, _fbLive=false;
+    const _nd=new Date(), _hmNow=_nd.getHours()*100+_nd.getMinutes()+_nd.getSeconds()/60;
+    const _inWin=(_hmNow>=925&&_hmNow<=929.5);
+    let fbShort, lowShort, _fbLive=false;
+    // ★2026-12-22：低吸此前复用黄金5分钟候选池（开幅 −0.17~2.7%），与低吸要求的低开 −4.7~0 只有 −0.17~0 一小段交集
+    //   → 线上低吸长期漏票（12-22 康强电子 低开−2.12%/额7350万/换手0.87% 本地合格、线上进不了池子）。
+    //   现为低吸建立独立池，并与黄金5分钟池合并锁存，使 9:26 之后任意时刻打开都能复现当日名单。
+    const _isMain=s=>isMainBoard(s.code)&&!/ST/i.test(s.name);
+    const _g5ok=s=>{const og=_ogOf(s),fmc=(+s.nmc||0)/1e4,ar=_aucAmtR(s);
+      return _isMain(s)&&og!=null&&og>=-0.17&&og<2.7&&fmc>=17&&fmc<=320&&ar>0&&ar*fmc*100>=1000;};
+    const _ldok=s=>{const og=_ogOf(s);return _isMain(s)&&og!=null&&og>-4.7&&og<0;};
     if(_fbLock){
       const _byCode=new Map(stocks.map(s=>[s.code,s]));
-      fbShort=_fbLock.map(o=>{const s=_byCode.get(o.code); if(s){s._fbPre=o; return s;}}).filter(Boolean);
+      const _all=_fbLock.map(o=>{const s=_byCode.get(o.code); if(s){s._fbPre=o; return s;}}).filter(Boolean);
+      fbShort=_all.filter(_g5ok);
+      lowShort=_all.filter(_ldok);
     }else{
-      // ★2026-12-14：去掉「竞价额 Top60 ∪ 竞价换手 Top40」粗池，9:26 直接全市场过门槛。
-      //   旧粗池依赖 9:26:00 那一刻新浪快照的更新先后：turnover/amount 还没刷新的票会被判「竞价额不足」
-      //   直接踢出，而 9:25 又把这份残缺池写进 localStorage 锁存 → 缺的票一整天回不来、排序也被固化。
-      //   实测每天过门槛只有 25~30 只，逐笔仍只抓开幅前 17 只，请求量几乎不变。
       const _stale=[];
       fbShort=stocks.filter(s=>{
-        if(!isMainBoard(s.code)||/ST/i.test(s.name))return false;
+        if(!_isMain(s))return false;
         const og=_ogOf(s), fmc=(+s.nmc||0)/1e4;
         if(og==null||!(og>=-0.17&&og<2.7))return false;
         if(!(fmc>=17&&fmc<=320))return false;
         const ar=_aucAmtR(s);
-        if(!(+s.open>0)||!(+s.amount>0)||!(ar>0)){_stale.push(s.code);return false;}  // 快照未撮合/未刷新
-        if(ar*fmc*100<1000)return false;                                              // 竞价额≥1000万
+        if(!(+s.open>0)||!(+s.amount>0)||!(ar>0)){_stale.push(s.code);return false;}
+        if(ar*fmc*100<1000)return false;
         return true;
       });
-      window.__G5STALE={stale:_stale.length,pool:fbShort.length};
-      // ★2026-12-02 锁定只允许发生在竞价窗口（≤9:29:30）：9:30 之后 turnoverratio 已是盘中累计换手，
-      //   若此时锁定，第④关「竞价换手>0.25%」全天失效（盘中换手远大于竞价换手）。
-      const _nd=new Date(), _hmNow=_nd.getHours()*100+_nd.getMinutes()+_nd.getSeconds()/60;
-      // ★2026-12-14 锁定前时效校验：若「可能未刷新」的票占比 >3%，说明快照整体还没就绪，本次不锁存
-      const _stalePct=_stale.length/Math.max(1,_stale.length+fbShort.length);
-      if(_hmNow>=925&&_hmNow<=929.5&&fbShort.length&&_stalePct<=0.03){
-        fbLockSet(fbShort.map(s=>({code:s.code,og:_ogOf(s),amtR:_aucAmtR(s),aucAmt:((+s.amount>0)?(+s.amount/1e4):_aucAmtR(s)*((+s.nmc||0)/1e4)*100)})));
-        window.__G5LOCKN=fbShort.length;
+      // 低吸池：先按竞价额≥1700万 粗筛（否则 ~1900 只低开票全去拉 K 线，手机端承受不住）
+      lowShort=_inWin?stocks.filter(s=>{
+        if(!_ldok(s))return false;
+        const ar=_aucAmtR(s);
+        if(!(+s.open>0)||!(+s.amount>0)||!(ar>0))return false;
+        return ((+s.amount/1e4)>=1700);
+      }):[];
+      window.__G5STALE={stale:_stale.length,pool:fbShort.length,low:lowShort.length};
+      const _uniq=new Map();
+      [...fbShort,...lowShort].forEach(s=>{
+        if(_uniq.has(s.code))return;
+        _uniq.set(s.code,{code:s.code,og:_ogOf(s),amtR:_aucAmtR(s),
+          aucAmt:((+s.amount>0)?(+s.amount/1e4):_aucAmtR(s)*((+s.nmc||0)/1e4)*100)});
+      });
+      const _stalePct=_stale.length/Math.max(1,_stale.length+_uniq.size);
+      // 锁存允许的未刷新比例由 3% 放宽到 10%：低吸池参与后样本更大，3% 会导致几乎每天都不锁存
+      if(_inWin&&_uniq.size&&_stalePct<=0.10){
+        fbLockSet([..._uniq.values()]);
+        window.__G5LOCKN=_uniq.size;
       }else{
         _fbLive=true;
         window.__G5LOCKN=0;
@@ -1729,11 +1746,11 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
       return true;});
     // ★题材新鲜度（统一行业口径）：候选股 + 今日/昨日涨停池 用东财 f100 行业，板块涨停家数才可跨股比较
     setStatus('正在计算题材新鲜度…','');
-    const _indCodes=Array.from(new Set([...trendShort,...auctionCands,...intraShort,...fbShort].map(s=>s.code)
+    const _indCodes=Array.from(new Set([...trendShort,...auctionCands,...intraShort,...fbShort,...lowShort].map(s=>s.code)
       .concat(ztPool.filter(z=>isMainBoard(z.c)).map(z=>z.c))
       .concat(prevPool.filter(z=>isMainBoard(z.c)).map(z=>z.c))));
     // ★2026-12-05：行业归属与 K 线互不依赖，改并行（原串行，手机端白等 10~40 秒）
-    const kNeed=Array.from(new Set([...limitCands,...trendCands,...auctionCands.map(s=>s.code),...intraShort.map(s=>s.code),...fbShort.map(s=>s.code)]));
+    const kNeed=Array.from(new Set([...limitCands,...trendCands,...auctionCands.map(s=>s.code),...intraShort.map(s=>s.code),...fbShort.map(s=>s.code),...lowShort.map(s=>s.code)]));
     const [_indRes,_klRes]=await Promise.all([fetchIndustry(_indCodes), fetchKlines(kNeed,45)]);
     const indMap=_indRes;
     const _indN=Object.keys(indMap).length;
@@ -1746,7 +1763,7 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
     const _hasPrev=Object.keys(secPrev).length>0;
     ztSector=new Set(Object.keys(secToday)); // 竞价"热门板块"判断随之改成同一行业口径
     // 只给三组候选打标（初选前无法知道行业，避免对全市场发请求）
-    [...trendShort,...auctionCands,...intraShort,...fbShort].forEach(s=>{
+    [...trendShort,...auctionCands,...intraShort,...fbShort,...lowShort].forEach(s=>{
       const tt=themeEval(s.code,secToday,secPrev,ztMap,prevMap,_hasPrev,indMap);
       s._sec=tt.sec; s._themeSc=tt.sc; s._themeTag=tt.tag; s._themeCls=tt.cls;
       if(!s.hybk&&tt.sec)s.hybk=tt.sec;
@@ -1757,7 +1774,7 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
     for(const _c in klines){ klines[_c]=klineMetrics(klines[_c]); }
     // ★2026-12-02 复用主池 K 线：原为黄金5分钟单独取 70 根（约 90 个请求，且与主池重复抓同一批票）。
     //   主池已扩到 26 根，足以算 pos20/lbc/shadowY，这里直接别名，不再单独发请求。
-    const fbKlines=klines;
+    const fbKlines=klines;   // 已含 lowShort（见 kNeed）
     const kc=Object.keys(klines).length;
     src.push('<li><span class="ok">✓</span> 新浪K线 <b>'+kc+'</b> 条（量比/均线/连板）</li>');
     // ★连板≥4 不推荐（仅用于当日大涨/T+1两组）：高位接力回落风险大 → 从这两组剔除（K线缺失者不误杀）
@@ -1897,7 +1914,7 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
     let g5Top7=buildGolden5(fbShort, fbKlines, _drops, 7);   // ★取前7：供 AI 候选池（补位/超跌并入依赖 slice(3,7)）
     let g5Picks=g5Top7.slice(0,3);                          // 面板只展示前3
     // ★2026-12-16 新增「低吸战法」（2026-12-18 门槛改为 昨跌≤7.7% + 竞价额≥1700万，排序改为 换手≥0.9% 优先）：昨日未涨停且昨日跌幅≤7.7% + 剔除前涨停昨涨±1.77% + 低开 -4.7%~0% + 竞价额≥1700万 + 换手≥0.67% + dd<3，排序 dd缺失置后→换手≥0.9%优先→竞价额降序，取 2 只
-    let lowPicks=buildLowDip(fbShort, fbKlines, _drops, 2);
+    let lowPicks=buildLowDip(lowShort, fbKlines, _drops, 2);   // ★2026-12-22 低吸独立池
     window.__LOWP=lowPicks;
     if(window.__G5CUT87&&window.__G5CUT87.length)src.push('<li><span class="bad">✗</span> 近10日涨幅&gt;87% 剔除 <b>'+window.__G5CUT87.length+'</b> 只（'+window.__G5CUT87.join('、')+'，选前7前剔除）</li>');
     // ★2026-12-14：9:26 锁定池大小 + 未刷新票数（锁定已改为全市场过门槛，不再依赖 Top60/Top40 粗池）
