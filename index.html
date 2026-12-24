@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-22 10:24</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-24 16:09</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-22 10:24</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-24 16:09</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -938,7 +938,14 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     //   只保留「昨日首板」时虽能到 79.5% 封板，但只剩 39/270 天有票（约14%），出票太少；用户要求 ≥80 天。
     //   270 日按「昨日连板结构 + 竞价资金」分档后，四档并行（每日取综合分最高者为首选），合计 84天/270日（31%）：
     //     封板 73.8%、开→收 +1.89%、崩盘15，前半 71.4% / 后半 76.2%（两段同向，非靠单一强市段）。
-    //   ① 首板档   lbc=1 + 10日涨幅15~45% + 竞价换手≥0.70% + 竞价额≥1500万 + 市值≤80亿   → 单档 36天 75.0%
+    //   ① 首板档   lbc=1 + 10日涨幅12~45% + 竞价换手≥0.70% + 竞价额≥1500万 + 市值≤120亿   → 单档 36天 75.0%
+    //   ★2026-12-24 用户要求 10日涨幅下限 15→12、市值上限 80→120 亿（为了接住 12-24 东信和平 116亿 这种票）。
+    //     本地回测（484天区间，涨停池统一用日K重建以保证可复现；先看最近 100 天）：
+    //       出票 47→49 天、日均(仅出票日) +1.799%→+1.828%、日均(空仓记0) +0.846%→+0.896%、
+    //       胜率 72.3%→71.4%、累计 +84.56%→+89.59%；分段 前半 −0.39pp / 后半 +0.42pp（方向相反）。
+    //     差异只 4 天：0826 换票 −8.19pp、1016 +4.71pp、1209 +4.11pp、1224 +4.40pp（东信和平）。
+    //     未达 0.5pp 门槛，按用户决定上线；★注意市值 110→120 亿必须同时放开候选池与 trap，
+    //     否则 110~120 亿的票进不了池、或被 trap 硬剔，只改 lb1Conf 不生效（这点已实测确认）。
     //   ② 二连板档 lbc=2 + 高开4.3~5.7%（低开/平开不接第三板）+ 竞价换手≥1.2% + 市值40~80亿 → 单档 16样本 81.2%
     //   ③ 高位连板档 lbc 3~4 + 竞价换手≥0.70% + 竞价额≥3000万 + 市值≤110亿（要真金才接力）→ 单档 43天 69.8%
     //   ★2026-11-21 全档加 lbc≤4 上限（原 lbc≥3 无上限）。本地 498 天：lbc≥5 共 20 笔 均 -0.77%，
@@ -950,7 +957,7 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     //   代价：崩盘 15 天（18%），比只做首板档（7天/19%）多；换来的是有票天数从 39 → 84。
     const vrY=(km&&km.vrY!=null)?km.vrY:(km?km.vr:0);
     const hiConf=(lbc===1&&c10!=null&&c10>=35&&c10<=45&&openGap<=5.3&&amtR>=0.35&&aucAmt>=1500&&vrY>=0.7);        // ④ 高置信（首板·涨幅偏强·0.35%换手即可）
-    const lb1Conf=(lbc===1&&c10!=null&&c10>=15&&c10<=45&&openGap<=5.7&&amtR>=0.70&&aucAmt>=1500&&fmc>0&&fmc<=80); // ① 首板档
+    const lb1Conf=(lbc===1&&c10!=null&&c10>=12&&c10<=45&&openGap<=5.7&&amtR>=0.70&&aucAmt>=1500&&fmc>0&&fmc<=120); // ① 首板档
     // ★2026-11-12 二连板档加市值下限 40 亿：该档 270日 31 个样本里，流通市值<40亿 15天封板仅40.0%、开→收-4.00%，
     //   ≥40亿 16天封板81.2%、开→收+1.83%（惠发食品 603536 即市值28亿、二板缩量后高开5.5%触板炸板-9.6%）。
     //   加下限后：首选 79→75天、封板 63.3%→68.0%、开→收 +1.08%→+1.85%、崩盘 19→14；合计 149天 62.4%→63.1%。
@@ -1061,7 +1068,7 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     //   ★2026-11-11 下线 3.2~3.7% 补充档：近20日(10-13~11-10)该档封板仅14.8%、开→收-0.66%、亏钱62%(全池最差)；
     //     叠加≥0.25%换手后更差(封板7.1%/-2.25%/亏钱79%)；20日仅贡献1次封板却占掉2个推荐位。
     //     去掉后同窗口：首选 59%→65%、+0.85%→+1.45%；备选 50%→60%；合计 56%→63%、+1.10%→+1.72%。
-    //   amtR<0.25%(竞价几乎无真实资金)与 fmc>110亿(大盘股弹性不足)同样硬剔。
+    //   amtR<0.25%(竞价几乎无真实资金)与 fmc>120亿(大盘股弹性不足)同样硬剔（★2026-12-24 随首板档 110→120）。
     //   ★2026-11-11 改用 tushare 真实竞价换手（stk_auction.turnover_rate，口径与线上 9:26 完全一致，流通市值比 1.000）重测 33日/423候选：
     //     0.18~0.22% 档封板 14%/开→收-0.45%（全池最差），0.25~0.32% 档封板 38~75%/+2.2~+3.4%。
     //     门槛 0.20%→0.25%：首选封板 54%→59%、开→收 +0.34%→+0.85%；合计 48%→56%、+0.67%→+1.00%（空仓日 5→6）。
@@ -1087,7 +1094,7 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     //   fmc 取不到(=0) 时 fail-open，避免数据层波动把整板剔空。
     //   ★2026-11-21 全档加「昨日连板≤4」上限（见上方 lb3Conf 注释）。5 板及以上一律不选（首选/备选同规则）；
     //     lbc 取不到(null，K线缺失) 时 fail-open，避免数据层波动把整板剔空。
-    const trapBase=((lbc!=null&&lbc>4)||(openGap<2.4||(openGap<3.7&&bxL===0))||(openGap>5.7&&(openGap>7.7||(bxH===0&&!nBand)))||amtR<((_volState.ratio!=null&&_volState.ratio<0.85)?0.25:1.03)||(fmc>0&&(fmc>110||fmc<35))||(!hiGapBand&&gapHiBlock)||(_volState.minAmt>0&&aucAmt<_volState.minAmt)||(aucAmt>20000&&openGap<4.7));
+    const trapBase=((lbc!=null&&lbc>4)||(openGap<2.4||(openGap<3.7&&bxL===0))||(openGap>5.7&&(openGap>7.7||(bxH===0&&!nBand)))||amtR<((_volState.ratio!=null&&_volState.ratio<0.85)?0.25:1.03)||(fmc>0&&(fmc>120||fmc<35))||(!hiGapBand&&gapHiBlock)||(_volState.minAmt>0&&aucAmt<_volState.minAmt)||(aucAmt>20000&&openGap<4.7));
     return {sc, openGap, vr, amtR, tier, bx, bxA, bxC, bxD, bxH, bxL, bxS, bxN:nBand?1:0, c10, aucAmt,
       trap:(trapBase||(!qual&&!hiGapBand&&bxL===0&&bxS===0&&noVolTrap)), weak:(!km&&openGap>2.5&&noKdata)};
   };
@@ -1302,7 +1309,7 @@ function auctionCard(p, rank, km){
   else if(p._bx===8)warn.push('<span class="rtag info">备选·高开承接H3（竞价涨幅6.9%~7.7%+竞价额≥5000万+开盘仍低于20日高点≥3%+市值≤110亿；近200日 追补16天 封板81.2%）</span>');
   else if(p._bx===11)warn.push('<span class="rtag info">备选·N首板温和承接（昨日首板+竞价涨幅5.7%~7.0%+竞价换手≥0.5%+市值≤110亿；270日空仓日 41天 封板55.1%）</span>');
   if(p._tier===4)warn.push('<span class="rtag ok">高置信·昨日首板+10日涨幅35%~45%+竞价换手≥0.35%+高开≤5.3%+昨量比≥0.7（270日 8天 封板100%）</span>');
-  else if(p._tier===1)warn.push('<span class="rtag info">首板档·昨日首板+10日涨幅15%~45%+竞价换手≥0.70%+竞价额≥1500万+市值≤80亿（270日 36天 封板75.0%）</span>');
+  else if(p._tier===1)warn.push('<span class="rtag info">首板档·昨日首板+10日涨幅12%~45%+竞价换手≥0.70%+竞价额≥1500万+市值≤120亿（270日 36天 封板75.0%）</span>');
   else if(p._tier===2)warn.push('<span class="rtag info">二连板档·昨日2连板+高开4.3%~5.7%+竞价换手≥1.2%+市值40~80亿（270日 16样本 封板81.2%）</span>');
   else if(p._tier===3)warn.push('<span class="rtag info">高位连板档·昨日3~4连板+竞价换手≥0.70%+竞价额≥3000万（≥5连板已剔除；270日 43天 封板69.8%）</span>');
   // 高开≥5.1% 的票展示「跳空前高」幅度，让用户看到门槛在起作用（>3.4% 已被硬剔，此处只会出现达标值）
@@ -1650,7 +1657,9 @@ async function run(){
       .map(s=>({s,sc:prelimTrendScore(s,sessMinsNow())}))
       .sort((a,b)=>b.sc-a.sc).slice(0,40).map(x=>x.s);
     const trendCands=trendShort.map(s=>s.code);
-    // 竞价·强势候选：竞价高开 3.7%~5.7%（9:25撮合，9:26可知，无前视）+ 竞价换手率≥0.25% + 流通市值≤110亿
+    // 竞价·强势候选：竞价高开 3.7%~5.7%（9:25撮合，9:26可知，无前视）+ 竞价换手率≥0.25% + 流通市值≤120亿
+    //   ★2026-12-24 池上限 110→120 亿（配合首板档市值放宽；110~120 亿的票只能被首板档/高置信档接走，
+    //     其余备选档自带 ≤110 亿，故不影响它们的口径）。
     //   ★2026-11-11 下线 3.2~3.7% 补充档（曾要求竞价换手≥0.60%）：近20日该档封板14.8%/开→收-0.66%/亏钱62%，
     //     叠加≥0.25%换手后 7.1%/-2.25%，且20日只贡献1次封板；去掉后 首选 59%→65%、合计 56%→63%。
     // ★门槛依据：og≥4 为封板甜点；流通≤100亿 单调改善，2026-11-11 放宽到 110亿（锋龙股份 107.5亿 三连板被 100亿 挡掉）。
@@ -1667,7 +1676,7 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
       const fmc=(+s.nmc||0)/1e4;
       const ar=_aucAmtR(s);
       const inMain=og>=2.4&&og<=7.7;                       // 首选档 3.7~5.7%；2.4~3.7% 仅供 L1 温和高开承接档；5.7~7.7% 仅供「高开承接档」备选
-      return inMain&&ar>=0.25&&!(fmc>0&&fmc>110);});
+      return inMain&&ar>=0.25&&!(fmc>0&&fmc>120);});
     const _aucPool=auctionCands.slice();
     // ★分带截取，避免各带互相挤占名额：首选带(3.7~5.7%)按竞价换手取Top40（与旧口径完全一致）、
     //   高开带(5.7~7.7%)取Top15、L1温和高开带(2.4~3.7%)取Top15
