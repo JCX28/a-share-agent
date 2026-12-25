@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-24 16:09</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-25 11:05</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-24 16:09</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-25 11:05</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -1015,7 +1015,13 @@ function buildAuctionPicks(cands, klines, flows, hotSector, sentiment, n, ztPool
     const warmBand=(openGap>=2.4&&openGap<3.7);
     const gapHi60=(km&&km.hi60&&+s.open)?((+s.open/km.hi60-1)*100):null;
     // 2026-11-20 用户要求：L1 换手门槛改为按「市场量能比」判定——深度缩量(<0.85) 用 0.55%，其余 1.0%（原先按情绪判定，已取消）；同时去掉「贴60日高 gapHi60≥-3%」
-    const l1=(warmBand&&amtR>=((_volState.ratio!=null&&_volState.ratio<0.85)?0.55:1.0)&&aucAmt>=2000&&fmc>0&&fmc<=110);
+    // ★2026-12-25 加「10日涨幅≤67%」：474 天 L1 命中 33 票（32 天）实测——
+    //   原版 票均 +0.93%/中位 +2.61%/胜 63.6%/封板 42.4%/t 0.81；
+    //   加 c10≤67 后 30 票 票均 +1.85%/中位 +4.57%/胜 66.7%/封板 46.7%/t 1.73（+0.92pp）；
+    //   被剔的 3 票（c10 78.5/71.2/69.8）票均 −8.28%（益民集团 −12.89、连云港 −12.28、保税科技 +0.34）。
+    //   对照：c10≤45 只 19 票 +1.94%（覆盖太少）、c10≤60 为 27 票 +2.39%。取 67 兼顾覆盖与剔除。
+    //   起因：12-25 粤宏远Ａ（c10=81.7、昨炸板、10日涨82%）被 L1 推为首选，当日竞价→收盘 −6.1%。
+    const l1=(warmBand&&amtR>=((_volState.ratio!=null&&_volState.ratio<0.85)?0.55:1.0)&&aucAmt>=2000&&fmc>0&&fmc<=110&&c10!=null&&c10<=67);
     const bxL=l1?1:0;
     // ★2026-11-12 缩量二板档 SW（备选第二层）：昨日2连板、昨日量比<1.0（缩量涨停）、高开4.3%~5.7%、竞价换手≥1.0%、竞价额≥2000万、市值40~80亿。
     //   200日回测：该形态 11样本 封板 90.9%、开→收+3.10%、崩1（唯一失败 2025-11-18 日上集团 -13.4%）；
@@ -1298,7 +1304,7 @@ function auctionCard(p, rank, km){
   // 高位放量炸板风险标签（仅展示提示，不改决策分——避免违背竞价回测9"量比高封板率更高"）
   const warn=[];
   if(p._noHi)warn.push('<span class="rtag warn">今日无合格首选票·首选空仓，此票为备选</span>');
-  if(p._bx===9)warn.push('<span class="rtag info">备选·L1温和高开承接（竞价涨幅2.4%~3.7%+竞价换手≥1.0%（深度缩量日≥0.55%）+竞价额≥2000万+流通35~110亿；498天 45天 均+1.28% 胜64.4%）</span>');
+  if(p._bx===9)warn.push('<span class="rtag info">备选·L1温和高开承接（竞价涨幅2.4%~3.7%+竞价换手≥1.0%（深度缩量日≥0.55%）+竞价额≥2000万+流通≤110亿+10日涨幅≤67%；474天 30票 均+1.85% 胜66.7%）</span>');
   else if(p._bx===10)warn.push('<span class="rtag info">备选·缩量二板档（昨日2连板+昨日量比<1.0缩量涨停+高开4.3%~5.7%+竞价换手≥1.0%+竞价额≥2000万+市值40~80亿；近200日 11样本 封板90.9%）</span>');
   else if(p._bx===1)warn.push('<span class="rtag info">备选·量比爆发档（昨日首板+10日涨幅0~30%+高开3.7%~5.7%+竞价换手≥0.35%+量比≥2.0+竞价额≥1500万+流通≤110亿；498天 22天 均+0.85% 胜59.1%）</span>');
   else if(p._bx===3)warn.push('<span class="rtag info">备选·A高开有板档（昨日1~2连板+高开4.5%~5.7%+竞价换手≥0.25%+竞价额≥1000万+市值≤110亿；270日空仓日追补27天 封板59.3%）</span>');
