@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-28 15:15</title>
+<title>A股实时选股智能体 · 鹤老大模式 · 2026-12-30 18:28</title>
 <style>
   :root{
     --red:#d92d20; --green:#0f7b3f; --blue:#2563eb; --orange:#b54708;
@@ -96,7 +96,7 @@
 <body>
 
 <header>
-  <h1>A股实时选股智能体<em class="hver">2026-12-28 15:15</em></h1>
+  <h1>A股实时选股智能体<em class="hver">2026-12-30 18:28</em></h1>
   <span class="sub">主板强势·龙头·人气模式 · 已排除 科创板/创业板</span>
   <div class="spacer"></div>
   <button class="hbtn run" id="btnRun">执行实时选股</button>
@@ -146,7 +146,7 @@
         </select></div>
       <button class="hbtn run" id="btnAI" style="width:100%;margin-top:8px">让 AI 给候选排序</button>
       <button class="hbtn" id="btnAITest" style="width:100%;margin-top:6px">测试连接</button>
-      <div class="status" id="aiOut">候选规则：前3中若有「扣5分/剔除」的票先剔除、按序从前7补足3只；前7里的「超跌平开修复」票再额外并入；近10日涨幅&gt;87% 在选前7时已剔除。默认硅基流动 V4-Flash（需填 Key；30 秒未返回自动降级免费通道）；Key 只存本机浏览器。</div>
+      <div class="status" id="aiOut">候选规则：黄金5分钟前3中若有「扣5分/剔除」的票先剔除、按序从前7补足3只；第4~7名里的「超跌平开修复」票额外并入；<b>低吸 2 只全部并入</b>（不占前3名额）；近10日涨幅&gt;87% 在选前7时已剔除。默认硅基流动 V4-Flash（需填 Key；30 秒未返回自动降级免费通道）；Key 只存本机浏览器。</div>
     </div>
   </div>
 
@@ -2049,7 +2049,8 @@ const _aucAmtR=s=>((+s.amount>0&&+s.nmc>0)?(+s.amount/(+s.nmc*1e4)*100):(+s.turn
     const _amtPct=(()=>{const m={};fbShort.forEach(s=>{const v=+s.amount||0;m[s.code]=_amtArr.length?Math.round(_amtArr.filter(x=>x<=v).length/_amtArr.length*100):null;});return m;})();
     window.__AICAND={items:[
       ...(ENABLE_AUCTION?auctionPicks.slice(0,1).map(p=>({p,grp:'竞价强势'})):[]),
-      ...g5Top7.map(p=>({p,grp:'黄金5分钟'}))
+      ...g5Top7.map(p=>({p,grp:'黄金5分钟'})),
+      ...((window.__LOWP||[]).map(x=>({p:x.p||x,grp:'低吸'})))   // ★2026-12-30 低吸 2 只并入 AI 候选
     ],klines,indMap,secToday,secPrev,indPool:_indPool,amtPct:_amtPct,volRatio:(_volState&&_volState.ratio!=null)?_volState.ratio:null,sentiment,today:stocks[0]?.ticktime||''};
 
     setStatus(`完成 · 当日大涨<b>${trendPicks.length}</b>`+(ENABLE_AUCTION?` + 竞价强势<b>${auctionPicks.length}</b>`:'')+` + 黄金5分钟<b>${g5Picks.length}</b>。`+(('window.__G5CUT87' in window)&&window.__G5CUT87.length?`<br><span style="color:#6b7280">✗ 近10日涨幅&gt;87% 已剔除：${window.__G5CUT87.join('、')}</span>`:''),'ok');
@@ -2111,7 +2112,10 @@ async function aiPick(){
   if(!C||!C.items||!C.items.length){out.className='status bad';out.textContent='还没有选股结果，请先点「执行实时选股」。';return;}
   const mp=new Map();
   C.items.forEach(it=>{if(!mp.has(it.p.code))mp.set(it.p.code,{p:it.p,grps:[]});mp.get(it.p.code).grps.push(it.grp);});
-  const list=[...mp.values()].slice(0,3);
+  // ★2026-12-30：低吸票全量并入 AI 候选（不占前3名额，排在黄金5分钟之后，避免挤掉主档）
+  const _isLow=e=>(e.grps||[]).some(g=>g.indexOf('低吸')>=0);
+  const _avAll=[...mp.values()];
+  const list=_avAll.filter(e=>!_isLow(e)).slice(0,3).concat(_avAll.filter(_isLow));
   // ★异动风控（2026-12-11）：上证指数日涨跌%表 → 10/30 日累计偏离值（Σ每日(个股涨%−上证涨%)），无前视
   let _idxRet={};
   try{
@@ -2133,7 +2137,7 @@ async function aiPick(){
   let supNote='';
   // ★2026-12-11：前3中若有「扣5分」或「剔除」的票，按顺序从前7补入等量候选
   {
-    const _all=[...mp.values()];
+    const _all=[...mp.values()].filter(e=>!_isLow(e));   // ★2026-12-30 补位只在非低吸里选，低吸票另占名额
     const _flag=e=>{
       const p=e.p, km=(C.klines&&C.klines[p.code])||null;
       if(!km)return '';
@@ -2154,12 +2158,12 @@ async function aiPick(){
       if(fl){ if(_all.indexOf(e)<3)hitN.push(e.p.name+(fl==='drop'?'(剔除)':'(扣5)')); continue; }
       base.push(e);
     }
-    list.splice(0,list.length,...base);
+    list.splice(0,list.length,...base,...[...mp.values()].filter(e=>_isLow(e)));   // ★2026-12-30 保回低吸票
     if(hitN.length)supNote='候选补充：'+hitN.join('、')+' → 已剔除，并按序从前7补足 3 只（现为：'+list.map(e=>e.p.name).join('、')+'）';
   }
   // ★2026-12-11：前7名中凡「超跌平开修复」（昨跌≤−7%、开幅−0.17%~+1.0%、10日涨幅<100%）全部并入 AI 候选
   {
-    const _all=[...mp.values()];
+    const _all=[...mp.values()].filter(e=>!_isLow(e));   // ★2026-12-30 只从黄金5分钟里选第4~7名
     const _hsOk=e=>{
       const p=e.p, km=(C.klines&&C.klines[p.code])||null;
       if(!km||km.yestChg==null)return false;
@@ -2193,7 +2197,7 @@ async function aiPick(){
     const env='【大盘】量能比 '+(C.volRatio!=null?C.volRatio.toFixed(2):'—')+'（≥1.15=放量）｜情绪分 '+(C.sentiment!=null?C.sentiment.toFixed(2):'—')+'｜快照时间 '+(C.today||'—');
     const order=list.slice();
     for(let _i=order.length-1;_i>0;_i--){const _j=Math.floor(Math.random()*(_i+1));const _t=order[_i];order[_i]=order[_j];order[_j]=_t;}
-    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选是「黄金5分钟」规则选出的股票（竞价放量、开幅-0.17~2.7%、流通市值17~320亿），数据截至9:26。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请直接判断（不要输出推理过程，不要逐步分析）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，以及「竞价占昨额」（今日竞价额÷昨日成交额，越高说明新资金相对昨日全天越强）；「同行业竞价放量N只」＝同行业今天有几只也在竞价放量（≥2 说明有板块共振、更容易走成主线，只有它 1 只则可能是孤立票）；「竞价额分位」＝在全池中的百分位（越高说明资金关注度越靠前）；④风险：连板后、竞价回落（正值为回落、负值为走高，候选行已写明“回落/走高”）、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」且「今日开幅<1%」且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。（炸板情形由系统按规则另行加减分，不再由你判断）\n【异动风控·必须执行】若「10日偏离≥87%」或「30日偏离≥150%」，视为异动风险，该票评分上限 50 分，并在 reason 注明“异动风险”；若「10日偏离≥100%」或「30日偏离≥200%」，视为严重异动，直接剔除、不给分。偏离值＝近N个交易日每日(个股涨幅−上证指数涨幅)之和，候选行已给出。\n【加分项·必须执行】若「昨日涨幅≤−7%」且「今日开幅在−0.17%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【超跌排除·必须执行】满足上述超跌平开条件，但出现下列任一情形时，禁止 +5，改为在最终得分上 −5 分，并在 reason 注明“高位退潮”：①10日涨幅≥100%；②公告含“严重异常波动”字样（如《股票交易严重异常波动暨风险提示公告》）。\n【扣分项·必须执行】若「近3日涨停数≥2」且「昨日涨幅≤−4%」，视为连板退潮，在最终得分上 −5 分，并在 reason 注明“连板退潮”。\n【硬约束】昨日涨幅>0 的票禁止标记为超跌、禁止使用超跌修复加分。\n【扣分项·必须执行】若「连板数≥3」且「今日开幅在−0.17%~+0.5%（平开）」，视为高位平开、接力意愿不足，在最终得分上 −5 分，并在 reason 注明“高位平开”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（${list.length} 只分数必须不同、不允许并列）。\n${_LZ}${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[${[85,70,60,50,45,40,35].slice(0,list.length).map(v=>'{"code":"6位代码","score":'+v+'}').join(',')}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
+    prompt=`你是A股短线交易专家。现在是今日9:27，以下候选来自两个独立战法（数据截至9:26）：【黄金5分钟】竞价放量、开幅-0.17~2.7%、流通17~320亿；【低吸】昨日未涨停且昨跌≤7.7%、今日低开-6.0%~0%、竞价额≥1700万、换手≥0.67%（超跌反抽型，开幅为负属正常，不要因低开本身扣分）。请评估它们“今日9:25买入、持有到收盘”的上涨概率。\n请直接判断（不要输出推理过程，不要逐步分析）：①昨日强度：涨幅、是否涨停、连涨天数；②趋势位置：5日/10日涨幅、距20日高点、是否高位滞涨/加速；③竞价匹配：今日开幅与竞价额，以及「竞价占昨额」（今日竞价额÷昨日成交额，越高说明新资金相对昨日全天越强）；「同行业竞价放量N只」＝同行业今天有几只也在竞价放量（≥2 说明有板块共振、更容易走成主线，只有它 1 只则可能是孤立票）；「竞价额分位」＝在全池中的百分位（越高说明资金关注度越靠前）；④风险：连板后、竞价回落（正值为回落、负值为走高，候选行已写明“回落/走高”）、公告利空；⑤综合给分。\n【特判·必须执行】若「昨日换手≥12%」且「昨日涨幅>8.7%」且「公告含昨日盘后/今日盘前的利好消息（获批/注册/中标/签署/增持/回购/预增等）」且「今日开幅<1.5%」，视为利好兑现/高换手出货结构，该票评分上限 55 分，并在 reason 注明“兑现”；仅高换手、或仅大涨、或仅利好、或开幅≥1.5% 不适用此条。\n【特判2·必须执行】若「昨日上影线≥7%」且「今日开幅<1%」且「昨日涨幅>−2.7%」，视为冲高回落/抛压结构，该票评分上限 55 分，并在 reason 注明“抛压”；三者有任一不满足不适用此条。（炸板情形由系统按规则另行加减分，不再由你判断）\n【异动风控·必须执行】若「10日偏离≥87%」或「30日偏离≥150%」，视为异动风险，该票评分上限 50 分，并在 reason 注明“异动风险”；若「10日偏离≥100%」或「30日偏离≥200%」，视为严重异动，直接剔除、不给分。偏离值＝近N个交易日每日(个股涨幅−上证指数涨幅)之和，候选行已给出。\n【加分项·必须执行】若「昨日涨幅≤−7%」且「今日开幅在−0.17%~+1.0%」且「公告无实质利空（减持/诉讼/立案/问询/预亏/终止/冻结等；股票交易异常波动、涨幅异动及风险提示类公告不算利空）」，视为超跌平开修复结构，在最终得分上 +5 分（可突破 55 上限），并在 reason 注明“超跌修复”。\n【超跌排除·必须执行】满足上述超跌平开条件，但出现下列任一情形时，禁止 +5，改为在最终得分上 −5 分，并在 reason 注明“高位退潮”：①10日涨幅≥100%；②公告含“严重异常波动”字样（如《股票交易严重异常波动暨风险提示公告》）。\n【扣分项·必须执行】若「近3日涨停数≥2」且「昨日涨幅≤−4%」，视为连板退潮，在最终得分上 −5 分，并在 reason 注明“连板退潮”。\n【硬约束】昨日涨幅>0 的票禁止标记为超跌、禁止使用超跌修复加分。\n【扣分项·必须执行】若「连板数≥3」且「今日开幅在−0.17%~+0.5%（平开）」，视为高位平开、接力意愿不足，在最终得分上 −5 分，并在 reason 注明“高位平开”。\n【重要】候选顺序已随机打乱，禁止因为排在第一就给高分；请对每一只给出 1-100 分（${list.length} 只分数必须不同、不允许并列）。\n${_LZ}${env}\n【候选】\n`+order.map((e,i)=>(i+1)+'. '+fmt(e)).join('\n')+`\n\n只输出JSON：{"scores":[${[85,70,60,50,45,40,35].slice(0,list.length).map(v=>'{"code":"6位代码","score":'+v+'}').join(',')}],"reason":"不超过80字，说明首选理由、放弃了谁"}`;
   }catch(e2){
     out.className='status bad';
     out.textContent='整理候选失败：'+String(e2&&e2.message||e2);
